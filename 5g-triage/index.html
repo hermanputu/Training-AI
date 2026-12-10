@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1a1020">
+  <title>Network Operations Copilot</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell topbar-inner">
+      <div class="brand">
+        <img class="brand-logo" src="./assets/indosat-ooredoo-hutchison.svg" width="155" height="54" alt="Indosat Ooredoo Hutchison">
+        <span class="brand-label">Network Operations Lab</span>
+      </div>
+      <span class="mode"><span aria-hidden="true"></span> Training workspace</span>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <h1>Network Operations Copilot</h1>
+        <p>Investigate optical, IP transport, and radio incidents with cited runbook guidance.</p>
+      </div>
+      <button type="button" class="primary" id="new-incident">New incident</button>
+    </div>
+    <div class="layout">
+      <aside class="panel queue" aria-labelledby="queue-heading">
+        <h2 id="queue-heading">Incident queue</h2>
+        <div id="incidents"></div>
+        <h3 class="queue-subheading" id="history-heading">Simulated incident history</h3>
+        <div class="history" id="incident-history" role="group" aria-labelledby="history-heading"></div>
+      </aside>
+      <div class="workspace">
+        <section class="panel incident" aria-labelledby="incident-title">
+          <div class="incident-heading">
+            <div>
+              <div id="incident-meta" class="meta"></div>
+              <h2 id="incident-title"></h2>
+              <p id="incident-summary"></p>
+            </div>
+          </div>
+          <div id="metrics" class="metrics" aria-label="KPI readings"></div>
+          <div class="toolbar">
+            <label class="toggle"><input type="checkbox" id="simulate-missing"> <span id="missing-label"></span></label>
+            <button type="button" id="investigate" class="primary">Investigate incident <span aria-hidden="true">→</span></button>
+          </div>
+        </section>
+        <section class="panel assessment" aria-labelledby="assessment-heading">
+          <div class="assessment-heading">
+            <h2 id="assessment-heading">Triage assessment</h2>
+            <span id="assessment-status" class="status"></span>
+          </div>
+          <div id="assessment" aria-live="polite"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <dialog class="incident-dialog" id="incident-dialog" aria-labelledby="input-title">
+    <form id="incident-form">
+      <button type="button" class="close" id="cancel-incident" aria-label="Close new incident">×</button>
+      <h2 id="input-title">New incident</h2>
+      <div class="form-fields">
+        <label>Incident title <input name="title" maxlength="80" required></label>
+        <label><span id="site-field-label">Site</span><select name="siteId" aria-labelledby="site-field-label" required></select></label>
+        <label><span id="domain-field-label">Network domain</span><select name="profile" aria-labelledby="domain-field-label"></select></label>
+        <label>Notes <textarea name="notes" rows="2" maxlength="400"></textarea></label>
+      </div>
+      <fieldset>
+        <legend>Telemetry readings</legend>
+        <p id="reading-help">Enter baseline and current readings. Leave unavailable values blank.</p>
+        <div id="telemetry-fields"></div>
+      </fieldset>
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <div class="form-actions">
+        <span>Added incidents are kept for this session.</span>
+        <button class="primary" type="submit">Add and investigate</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="source-dialog" aria-labelledby="source-title">
+    <form method="dialog"><button class="close" aria-label="Close citation">×</button></form>
+    <p id="source-meta" class="meta"></p>
+    <h2 id="source-title"></h2>
+    <p id="source-section"></p>
+    <blockquote id="source-passage"></blockquote>
+    <footer>Synthetic training runbook</footer>
+  </dialog>
+</body>
+</html>
