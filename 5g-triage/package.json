@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.103",
-    "@huggingface/transformers": "3.8.1",
+    "@huggingface/transformers": "4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "ai": "^7.1.4",
     "zod": "^4.6.7"
