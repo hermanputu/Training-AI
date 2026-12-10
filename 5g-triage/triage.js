@@ -39,3 +39,13 @@ export function formatReading(metric, value) {
   if (states) return states[value];
   return unit === '%' ? `${value}%` : `${value} ${unit}`;
 }
+
+export function describeReadingChange(metric, current, baseline) {
+  const { label, states } = metrics[metric];
+  if (states) return `${label} changed from ${states[baseline]} to ${states[current]}`;
+  if (metric === 'rsrp' && Math.abs(current - baseline) <= 5) {
+    return `${label} stayed close to baseline`;
+  }
+  const change = Math.sign(current - baseline);
+  return `${label} ${change > 0 ? 'rose' : change < 0 ? 'fell' : 'held steady'}`;
+}

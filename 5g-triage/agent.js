@@ -8,6 +8,7 @@ import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { metrics } from './cases.js';
 import { createTriageServer } from './triage-mcp.js';
+import { describeReadingChange } from './triage.js';
 
 const skillName = '5g-incident-triage';
 const skillFile = new URL('./skills/5g-incident-triage/SKILL.md', import.meta.url);
@@ -26,15 +27,8 @@ function summaryContext(result, current, baseline) {
       missingKpis: missing.map(key => metrics[key].label),
     } : {
       workingHypothesis: runbook.hypothesis,
-      observedKpis: runbook.checks.map(({ metric }) => {
-        const { label, states } = metrics[metric];
-        if (states) return `${label} changed from ${states[baseline[metric]]} to ${states[current[metric]]}`;
-        if (metric === 'rsrp' && Math.abs(current[metric] - baseline[metric]) <= 5) {
-          return 'Median RSRP stayed close to baseline';
-        }
-        const change = Math.sign(current[metric] - baseline[metric]);
-        return `${label} ${change > 0 ? 'rose' : change < 0 ? 'fell' : 'held steady'}`;
-      }),
+      observedKpis: runbook.checks.map(({ metric }) =>
+        describeReadingChange(metric, current[metric], baseline[metric])),
       sourceSection: runbook.section,
     }),
   }));
@@ -71,6 +65,9 @@ export async function retrieveTriage(current, baseline) {
 export async function investigateIncident(current, baseline) {
   const result = await retrieveTriage(current, baseline);
   const trace = { tool: 'triage_incident', transport: hosted ? 'in-memory' : 'stdio', skill: null, model: null };
+  if (hosted && !process.env.LLM_BASE_URL && !process.env.AI_GATEWAY_MODEL) {
+    return { ...result, synthesis: null, trace };
+  }
   const requiredLabels = result.candidates.flatMap(({ runbook, missing }) =>
     missing.length ? missing.map(metric => metrics[metric].label) : [runbook.hypothesis],
   );
@@ -78,7 +75,7 @@ export async function investigateIncident(current, baseline) {
     const skill = await readFile(skillFile, 'utf8');
     const useGateway = hosted && !process.env.LLM_BASE_URL;
     const modelId = useGateway
-      ? process.env.AI_GATEWAY_MODEL || 'openai/gpt-4.1-mini'
+      ? process.env.AI_GATEWAY_MODEL
       : process.env.LLM_MODEL || 'qwen2.5:1.5b';
     const model = useGateway ? modelId : createOpenAICompatible({
       name: 'triage-model',

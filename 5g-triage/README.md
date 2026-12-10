@@ -32,9 +32,14 @@ server-side files.
 Set the Vercel project root to `5g-triage`. The build copies the web UI
 and logo to `dist` and Vercel runs `api/investigate.js` as a Node.js function.
 The hosted app uses the same MCP tool over an in-memory transport.
-The default hosted model is `openai/gpt-4.1-mini` through Vercel AI Gateway
-using project OIDC. Set `AI_GATEWAY_MODEL` to use another compatible model
-or configure `LLM_BASE_URL` to use an external provider. Local development
+The hosted app can summarize a single matched runbook in the browser using
+[FLAN-T5 Small](https://huggingface.co/Xenova/flan-t5-small)
+([Apache 2.0 license](assets/flan-t5-APACHE-2.0.txt)).
+The model ranks notes assembled from the MCP readings and runbook.
+The initial model download is about 95 MB and the browser can cache it.
+Only the browser runs this model, so this path needs no API key or payment
+method. To enable hosted generation, set `AI_GATEWAY_MODEL` for AI Gateway
+with OIDC or `LLM_BASE_URL` for an external provider. Local development
 continues to use the stdio MCP server and the Ollama defaults.
 
 ## Demo

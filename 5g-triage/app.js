@@ -104,7 +104,7 @@ function candidateCard({ runbook, missing }) {
   return card;
 }
 
-function renderAssessment(result) {
+function renderAssessment(result, pendingSummary = '') {
   const messages = {
     supported: ['Runbook match', 'The KPI pattern supports this working hypothesis. Verify it with the checks below.'],
     multiple: ['Multiple matches', 'The readings support several hypotheses. Use the next checks to distinguish them.'],
@@ -133,7 +133,7 @@ function renderAssessment(result) {
     }
     details.push(generated);
   } else {
-    details.push(element('p', 'LLM summary unavailable. Showing the MCP runbook result.', 'assessment-summary'));
+    details.push(element('p', pendingSummary || 'LLM summary unavailable. Showing the MCP runbook result.', 'assessment-summary'));
   }
   assessment.replaceChildren(...details, ...candidates.map(candidateCard));
 }
@@ -159,7 +159,31 @@ async function investigate() {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    if (pendingInvestigation === investigation) renderAssessment(result);
+    if (pendingInvestigation !== investigation) return;
+    if (result.synthesis || result.trace.transport !== 'in-memory' || result.candidates.length !== 1) {
+      renderAssessment(result);
+      return;
+    }
+
+    renderAssessment(result, 'Loading the on-device model. The first download is about 95 MB.');
+    let synthesis;
+    try {
+      const { summarizeInBrowser } = await import('./browser-summary.js');
+      synthesis = await summarizeInBrowser(result, readings(), selected.baseline, () => {
+        if (pendingInvestigation === investigation) {
+          renderAssessment(result, 'Generating the summary on this device…');
+        }
+      }, investigation.signal);
+    } catch {
+      // MCP results remain available if local inference fails or is interrupted.
+    }
+    if (pendingInvestigation === investigation) {
+      if (synthesis) {
+        result.synthesis = synthesis;
+        result.trace.model = 'FLAN-T5 Small (on-device, extractive)';
+      }
+      renderAssessment(result);
+    }
   } catch {
     if (pendingInvestigation !== investigation) return;
     statusBadge.textContent = 'Investigation failed';
