@@ -9,6 +9,7 @@ const simulateMissing = byId('simulate-missing');
 const assessment = byId('assessment');
 const statusBadge = byId('assessment-status');
 const sourceDialog = byId('source-dialog');
+const deleteDialog = byId('delete-dialog');
 const investigateButton = byId('investigate');
 const incidentDialog = byId('incident-dialog');
 const incidentForm = byId('incident-form');
@@ -326,6 +327,14 @@ simulateMissing.addEventListener('change', () => {
   resetAssessment();
 });
 investigateButton.addEventListener('click', investigate);
-byId('delete-incident').addEventListener('click', deleteSelectedIncident);
+byId('delete-incident').addEventListener('click', () => {
+  if (!selected) return;
+  byId('delete-description').textContent = `Remove “${selected.title}” (${selected.id}) from this session’s queue?`;
+  deleteDialog.returnValue = '';
+  deleteDialog.showModal();
+});
+deleteDialog.addEventListener('close', () => {
+  if (deleteDialog.returnValue === 'delete') deleteSelectedIncident();
+});
 byId('undo-delete').addEventListener('click', undoDeletion);
 selectIncident(nextVisibleIncident()?.incident);

@@ -89,6 +89,16 @@
       </div>
     </form>
   </dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title" aria-describedby="delete-description">
+    <form method="dialog">
+      <h2 id="delete-title">Delete incident?</h2>
+      <p id="delete-description"></p>
+      <div class="form-actions delete-actions">
+        <button class="secondary" type="submit" value="cancel" autofocus>Cancel</button>
+        <button class="secondary danger" type="submit" value="delete">Delete incident</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="source-dialog" aria-labelledby="source-title">
     <form method="dialog"><button class="close" aria-label="Close citation">×</button></form>
     <p id="source-meta" class="meta"></p>

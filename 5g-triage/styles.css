@@ -101,6 +101,10 @@ dialog footer, #source-section { color: var(--muted); font-size: .85rem; }
 .telemetry-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 8px; margin-top: 8px; font-size: .85rem; }
 .reading-head { color: var(--muted); }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 16px; }
+.delete-actions { justify-content: flex-end; }
+#delete-description { color: var(--muted); line-height: 1.55; overflow-wrap: anywhere; }
+.delete-actions .danger { background: #652c44; border-color: #af5976; color: #fff5fb; }
+.delete-actions .danger:hover { background: #803950; }
 .form-error { color: #ffb2b2; margin-top: 10px; font-size: .85rem; }
 .close { position: absolute; right: 12px; top: 10px; color: inherit; background: transparent; border: 0; font-size: 1.6rem; }
 @media (max-width: 900px) {
