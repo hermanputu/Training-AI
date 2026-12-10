@@ -7,6 +7,59 @@ env.allowRemoteModels = false;
 env.localModelPath = new URL('./models/', self.location.href).href;
 env.backends.onnx.wasm.numThreads = 1;
 
+const fetchResource = self.fetch.bind(self);
+const partSize = 6 * 1024 * 1024;
+
+async function downloadPart(url, start, end) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await fetchResource(url, {
+        headers: { Range: `bytes=${start}-${end}` },
+        cache: 'no-store',
+        signal: AbortSignal.timeout(20000),
+      });
+      if (start === 0 && response.status === 200) return { response };
+      const range = response.headers.get('Content-Range')?.match(/^bytes (\d+)-(\d+)\/(\d+)$/);
+      if (response.status !== 206 || !range || Number(range[1]) !== start) {
+        throw new Error('Unexpected model download range');
+      }
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      if (bytes.length !== Number(range[2]) - start + 1) throw new Error('Incomplete model download range');
+      return { bytes, total: Number(range[3]) };
+    } catch (error) {
+      if (attempt === 2) throw error;
+    }
+  }
+}
+
+// Transformers.js caches the assembled response. Range requests let individual
+// parts retry without restarting the whole model download on a slow connection.
+self.fetch = async (input, init) => {
+  const url = new URL(input instanceof Request ? input.url : input, self.location.href);
+  if (!url.href.startsWith(env.localModelPath) || !url.pathname.endsWith('.onnx')) {
+    return fetchResource(input, init);
+  }
+  const first = await downloadPart(url, 0, partSize - 1);
+  if (first.response) return first.response;
+
+  let offset = first.bytes.length;
+  const stream = new ReadableStream({
+    start(controller) { controller.enqueue(first.bytes); },
+    async pull(controller) {
+      if (offset >= first.total) {
+        controller.close();
+        return;
+      }
+      const part = await downloadPart(url, offset, Math.min(offset + partSize, first.total) - 1);
+      offset += part.bytes.length;
+      controller.enqueue(part.bytes);
+    },
+  });
+  return new Response(stream, {
+    headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(first.total) },
+  });
+};
+
 let model;
 let queue = Promise.resolve();
 
