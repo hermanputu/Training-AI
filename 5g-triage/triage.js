@@ -17,8 +17,8 @@ function evaluate(runbook, current, baseline) {
   return matches ? { runbook, missing, matches } : null;
 }
 
-export function triage(current, baseline) {
-  const candidates = runbooks.map(book => evaluate(book, current, baseline)).filter(Boolean);
+export function triage(current, baseline, knowledge = []) {
+  const candidates = [...runbooks, ...knowledge].map(book => evaluate(book, current, baseline)).filter(Boolean);
   const complete = candidates.filter(candidate => candidate.missing.length === 0);
 
   if (complete.length) {

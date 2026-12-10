@@ -2,15 +2,19 @@ import { z } from 'zod';
 import { investigateIncident } from '../agent.js';
 import { incidents } from '../cases.js';
 import { historicalIncidents } from '../sites.js';
-import { snapshot } from '../telemetry-schema.js';
+import { customRunbooks, snapshot } from '../telemetry-schema.js';
+
+const requestLimit = 64 * 1024;
+const runbookInput = { knowledge: customRunbooks.optional() };
 
 const requestSchema = z.union([
   z.strictObject({
     incidentId: z.string(),
+    ...runbookInput,
     simulateMissing: z.boolean().optional(),
     hideUtilization: z.boolean().optional(),
   }),
-  z.strictObject({ current: snapshot, baseline: snapshot }),
+  z.strictObject({ current: snapshot, baseline: snapshot, ...runbookInput }),
 ]);
 
 export function sendJson(response, status, value) {
@@ -24,16 +28,16 @@ async function readInvestigation(request) {
   }
   if (request.body !== undefined) {
     const body = typeof request.body === 'string' ? request.body : JSON.stringify(request.body);
-    return Buffer.byteLength(body) <= 2048 ? requestSchema.parse(JSON.parse(body)) : null;
+    return Buffer.byteLength(body) <= requestLimit ? requestSchema.parse(JSON.parse(body)) : null;
   }
   let size = 0;
   let body = '';
   request.setEncoding('utf8');
   for await (const chunk of request) {
     size += Buffer.byteLength(chunk);
-    if (size <= 2048) body += chunk;
+    if (size <= requestLimit) body += chunk;
   }
-  if (size > 2048) return null;
+  if (size > requestLimit) return null;
   return requestSchema.parse(JSON.parse(body));
 }
 
@@ -49,7 +53,7 @@ export default async function handleInvestigation(request, response) {
   } catch {
     // Invalid JSON or invalid input shape is handled below.
   }
-  if (!input) return sendJson(response, 400, { error: 'Expected an incident ID or valid telemetry snapshots.' });
+  if (!input) return sendJson(response, 400, { error: 'Expected an incident ID or valid telemetry snapshots and runbook knowledge.' });
   let { current, baseline } = input;
   if (input.incidentId !== undefined) {
     const incident = [...incidents, ...historicalIncidents].find(({ id }) => input.incidentId === id);
@@ -60,7 +64,7 @@ export default async function handleInvestigation(request, response) {
     if (input.hideUtilization && Object.hasOwn(current, 'utilization')) current.utilization = null;
   }
   try {
-    const result = await investigateIncident(current, baseline);
+    const result = await investigateIncident(current, baseline, input.knowledge);
     return sendJson(response, 200, result);
   } catch (error) {
     console.error('MCP triage failed:', error.name);

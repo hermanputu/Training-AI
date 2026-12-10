@@ -71,6 +71,21 @@ case from your session queue.
 **Undo** restores the most recently deleted case. Removing a demo or history
 entry from your queue has no effect on the shared catalog.
 
+## Add runbook knowledge
+
+Select **Add knowledge**. Enter the runbook title, working hypothesis, source
+and section, guidance excerpt, and up to five checks. Choose an existing
+telemetry metric and a comparison. Numeric metrics support current thresholds
+and changes from baseline. Boolean metrics match a selected current state.
+Both readings must be available for the rule to match.
+
+The browser assigns the next ID starting at `RB-06` and stores up to eight
+custom runbooks in local storage. On investigation the browser sends these
+runbooks with the telemetry. The MCP tool evaluates built-in and custom rules
+together and returns a citation when a rule matches. Custom knowledge is
+scoped to the browser and is sent to the application endpoint at investigation
+time. Use synthetic training content.
+
 ## Incident lifecycle
 
 The queue shows **Open** and **In Progress** cases. A successful investigation

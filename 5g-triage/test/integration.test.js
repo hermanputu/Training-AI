@@ -257,3 +257,37 @@ test('manual snapshots use the same MCP and LLM pipeline and reject invalid tele
   const invalid = await postInvestigation({ baseline, current: { carrierUp: 'down' } });
   assert.equal(invalid.status, 400);
 });
+
+test('browser runbook knowledge matches telemetry and is cited through MCP and the LLM', async () => {
+  const runbook = {
+    id: 'RB-06',
+    title: 'Low optical receive power',
+    hypothesis: 'Optical path attenuation',
+    section: 'Optical training SOP · Power checks',
+    passage: 'Compare receive power at both endpoints.',
+    actions: ['Inspect the optical power readings at both endpoints.'],
+    metric: 'receivePower',
+    operator: 'atMost',
+    value: -18,
+  };
+  const input = { baseline: { receivePower: -11 }, current: { receivePower: -22 } };
+  const response = await postInvestigation({ ...input, knowledge: [runbook] });
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.status, 'supported');
+  assert.equal(result.trace.tool, 'triage_incident');
+  assert.equal(result.candidates[0].runbook.custom, true);
+  assert.equal(result.candidates[0].runbook.section, runbook.section);
+  assert.deepEqual(result.candidates[0].runbook.actions, runbook.actions);
+  assert.deepEqual(result.synthesis.citationIds, ['RB-06']);
+
+  const otherBrowser = await postInvestigation(input);
+  assert.equal((await otherBrowser.json()).status, 'unmatched');
+
+  const outsideThreshold = await postInvestigation({ ...input, current: { receivePower: -17 }, knowledge: [runbook] });
+  assert.equal((await outsideThreshold.json()).status, 'unmatched');
+
+  for (const knowledge of [[{ ...runbook, id: 'RB-04' }], [runbook, runbook], [{ ...runbook, operator: 'state' }]]) {
+    assert.equal((await postInvestigation({ ...input, knowledge })).status, 400);
+  }
+});

@@ -41,7 +41,7 @@ function summaryContext(result, current, baseline) {
   return { status: result.status, sources, instruction: instructions[result.status] };
 }
 
-export async function retrieveTriage(current, baseline) {
+export async function retrieveTriage(current, baseline, knowledge) {
   const client = new Client({ name: '5g-triage-web', version: '1.0.0' });
   const pair = hosted ? InMemoryTransport.createLinkedPair() : null;
   const transport = pair?.[0] ?? new StdioClientTransport({ command: process.execPath, args: [mcpEntry] });
@@ -51,7 +51,7 @@ export async function retrieveTriage(current, baseline) {
     await client.connect(transport, { timeout: 5000 });
     const result = await client.callTool({
       name: 'triage_incident',
-      arguments: { current, baseline },
+      arguments: { current, baseline, ...(knowledge?.length ? { knowledge } : {}) },
     }, undefined, { timeout: 5000 });
     if (result.isError || !result.structuredContent) throw new Error('MCP tool did not return a triage result');
     return result.structuredContent;
@@ -62,8 +62,8 @@ export async function retrieveTriage(current, baseline) {
   }
 }
 
-export async function investigateIncident(current, baseline) {
-  const result = await retrieveTriage(current, baseline);
+export async function investigateIncident(current, baseline, knowledge) {
+  const result = await retrieveTriage(current, baseline, knowledge);
   const trace = { tool: 'triage_incident', transport: hosted ? 'in-memory' : 'stdio', skill: null, model: null };
   if (hosted && !process.env.LLM_BASE_URL && !process.env.AI_GATEWAY_MODEL) {
     if (result.candidates.length) {

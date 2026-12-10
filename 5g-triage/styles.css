@@ -138,3 +138,8 @@ dialog footer, #source-section { color: var(--muted); font-size: .85rem; }
   .brand-logo { width: 96px; }
   .mode { white-space: normal; text-align: center; }
 }
+
+.intro-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+#knowledge-dialog label[hidden] { display: none; }
+#saved-knowledge { margin-top: 20px; }
+#knowledge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
