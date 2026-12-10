@@ -1,4 +1,4 @@
-# Network Operations Copilot
+# Network Triage
 
 A training application for signal degradation, optical fiber faults, and IP
 transport latency. The English UI includes five demo cases and ten simulated
