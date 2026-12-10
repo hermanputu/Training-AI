@@ -1,11 +1,13 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
+  "installCommand": "ONNXRUNTIME_NODE_INSTALL_CUDA=skip npm ci && node setup-summary-model.js",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "functions": {
     "api/investigate.js": {
-      "includeFiles": "skills/5g-incident-triage/SKILL.md",
+      "includeFiles": "{skills/5g-incident-triage/SKILL.md,model-cache/**}",
+      "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v3/{darwin/**,win32/**,linux/arm64/**,linux/x64/libonnxruntime_providers_*}",
       "maxDuration": 40
     }
   }

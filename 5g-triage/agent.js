@@ -66,6 +66,16 @@ export async function investigateIncident(current, baseline) {
   const result = await retrieveTriage(current, baseline);
   const trace = { tool: 'triage_incident', transport: hosted ? 'in-memory' : 'stdio', skill: null, model: null };
   if (hosted && !process.env.LLM_BASE_URL && !process.env.AI_GATEWAY_MODEL) {
+    if (result.candidates.length) {
+      try {
+        const { summarizeLocally } = await import('./local-summary.js');
+        const synthesis = await summarizeLocally(result, current, baseline);
+        trace.model = 'FLAN-T5 Small (Vercel CPU, extractive)';
+        return { ...result, synthesis, trace };
+      } catch (error) {
+        console.warn('Packaged LLM summary unavailable:', error.name, error.message.slice(0, 250));
+      }
+    }
     return { ...result, synthesis: null, trace };
   }
   const requiredLabels = result.candidates.flatMap(({ runbook, missing }) =>
