@@ -1,15 +1,18 @@
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import { generateText, Output } from 'ai';
 import { z } from 'zod';
 import { metrics } from './cases.js';
+import { createTriageServer } from './triage-mcp.js';
 
 const skillName = '5g-incident-triage';
 const skillFile = new URL('./skills/5g-incident-triage/SKILL.md', import.meta.url);
 const mcpEntry = fileURLToPath(new URL('./mcp-server.js', import.meta.url));
+const hosted = process.env.VERCEL === '1';
 const outputSchema = z.object({
   summary: z.string().trim().min(1).max(350),
   citationIds: z.array(z.string()),
@@ -46,8 +49,11 @@ function summaryContext(result, current, baseline) {
 
 export async function retrieveTriage(current, baseline) {
   const client = new Client({ name: '5g-triage-web', version: '1.0.0' });
-  const transport = new StdioClientTransport({ command: process.execPath, args: [mcpEntry] });
+  const pair = hosted ? InMemoryTransport.createLinkedPair() : null;
+  const transport = pair?.[0] ?? new StdioClientTransport({ command: process.execPath, args: [mcpEntry] });
+  const server = pair ? createTriageServer() : null;
   try {
+    if (server) await server.connect(pair[1]);
     await client.connect(transport, { timeout: 5000 });
     const result = await client.callTool({
       name: 'triage_incident',
@@ -58,28 +64,32 @@ export async function retrieveTriage(current, baseline) {
   } finally {
     // Closing the transport also shuts down the stdio child process.
     await transport.close();
+    if (server) await server.close();
   }
 }
 
 export async function investigateIncident(current, baseline) {
   const result = await retrieveTriage(current, baseline);
-  const trace = { tool: 'triage_incident', transport: 'stdio', skill: null, model: null };
+  const trace = { tool: 'triage_incident', transport: hosted ? 'in-memory' : 'stdio', skill: null, model: null };
   const requiredLabels = result.candidates.flatMap(({ runbook, missing }) =>
     missing.length ? missing.map(metric => metrics[metric].label) : [runbook.hypothesis],
   );
   try {
     const skill = await readFile(skillFile, 'utf8');
-    const modelId = process.env.LLM_MODEL || 'qwen2.5:1.5b';
-    const provider = createOpenAICompatible({
+    const useGateway = hosted && !process.env.LLM_BASE_URL;
+    const modelId = useGateway
+      ? process.env.AI_GATEWAY_MODEL || 'openai/gpt-4.1-mini'
+      : process.env.LLM_MODEL || 'qwen2.5:1.5b';
+    const model = useGateway ? modelId : createOpenAICompatible({
       name: 'triage-model',
       baseURL: process.env.LLM_BASE_URL || 'http://127.0.0.1:11434/v1',
       apiKey: process.env.LLM_API_KEY || undefined,
       supportsStructuredOutputs: true,
-    });
+    }).chatModel(modelId);
 
     trace.skill = skillName;
     const { output } = await generateText({
-      model: provider.chatModel(modelId),
+      model,
       system: skill,
       prompt: JSON.stringify(summaryContext(result, current, baseline)),
       output: Output.object({ schema: outputSchema }),

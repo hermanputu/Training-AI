@@ -144,7 +144,10 @@ test('web API sends the live skill and tool evidence to the model and returns va
   assert.equal(result.status, 'supported');
   assert.deepEqual(result.synthesis, { summary: 'Busy-hour congestion is a working hypothesis.', citationIds: ['RB-01'] });
   assert.deepEqual(result.trace, {
-    tool: 'triage_incident', transport: 'stdio', skill: '5g-incident-triage', model: 'fixture-model',
+    tool: 'triage_incident',
+    transport: process.env.VERCEL === '1' ? 'in-memory' : 'stdio',
+    skill: '5g-incident-triage',
+    model: 'fixture-model',
   });
   const request = modelRequests.at(-1);
   assert.equal(request.path, '/v1/chat/completions');

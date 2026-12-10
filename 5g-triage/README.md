@@ -27,6 +27,16 @@ OpenAI-compatible Chat Completions endpoint that accepts JSON Schema, configure
 `PORT` to change the app port. The web app serves neither `.env` nor the
 server-side files.
 
+## Deploy on Vercel
+
+Set the Vercel project root to `5g-triage`. The build copies the web UI
+and logo to `dist` and Vercel runs `api/investigate.js` as a Node.js function.
+The hosted app uses the same MCP tool over an in-memory transport.
+The default hosted model is `openai/gpt-4.1-mini` through Vercel AI Gateway
+using project OIDC. Set `AI_GATEWAY_MODEL` to use another compatible model
+or configure `LLM_BASE_URL` to use an external provider. Local development
+continues to use the stdio MCP server and the Ollama defaults.
+
 ## Demo
 
 | Incident | Observed evidence | Retrieved runbook |

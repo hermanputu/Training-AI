@@ -5,7 +5,8 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env server.js",
     "mcp": "node mcp-server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node build-static.js"
   },
   "engines": {
     "node": ">=22.9.0"
