@@ -26,6 +26,10 @@
       </div>
       <button type="button" class="primary" id="new-incident">New incident</button>
     </div>
+    <div class="queue-feedback" id="queue-feedback" hidden>
+      <p id="queue-message" role="status"></p>
+      <button class="secondary" type="button" id="undo-delete">Undo</button>
+    </div>
     <div class="layout">
       <aside class="panel queue" aria-labelledby="queue-heading">
         <h2 id="queue-heading">Incident queue</h2>
@@ -33,7 +37,11 @@
         <h3 class="queue-subheading" id="history-heading">Simulated incident history</h3>
         <div class="history" id="incident-history" role="group" aria-labelledby="history-heading"></div>
       </aside>
-      <div class="workspace">
+      <section class="panel assessment" id="empty-queue" hidden>
+        <h2>No incidents in this session</h2>
+        <p class="placeholder">Use New incident to add a case.</p>
+      </section>
+      <div class="workspace" id="incident-workspace">
         <section class="panel incident" aria-labelledby="incident-title">
           <div class="incident-heading">
             <div>
@@ -41,6 +49,7 @@
               <h2 id="incident-title"></h2>
               <p id="incident-summary"></p>
             </div>
+            <button class="secondary danger" type="button" id="delete-incident">Delete incident</button>
           </div>
           <div id="metrics" class="metrics" aria-label="KPI readings"></div>
           <div class="toolbar">

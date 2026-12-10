@@ -14,7 +14,10 @@ const incidentDialog = byId('incident-dialog');
 const incidentForm = byId('incident-form');
 const profileSelect = incidentForm.elements.namedItem('profile');
 const incidentButtons = new Map();
-let selected = incidents[0];
+const deletedStorageKey = 'copilot-deleted-incidents';
+const deletedIds = readDeletedIds();
+let selected;
+let lastDeleted;
 let pendingInvestigation;
 let nextIncidentId = 1;
 
@@ -56,19 +59,70 @@ function resetAssessment() {
   assessment.replaceChildren(element('p', 'Run the investigation to compare the KPI readings with the training runbooks.', 'placeholder'));
 }
 
+function readDeletedIds() {
+  try {
+    const ids = JSON.parse(sessionStorage.getItem(deletedStorageKey) ?? '[]');
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveDeletedIds() {
+  try {
+    sessionStorage.setItem(deletedStorageKey, JSON.stringify([...deletedIds]));
+  } catch {
+    // Deletion and undo still work in memory when browser storage is unavailable.
+  }
+}
+
 function selectIncident(incident) {
   selected = incident;
-  for (const [id, button] of incidentButtons) {
-    button.setAttribute('aria-pressed', String(id === incident.id));
+  for (const [id, { button }] of incidentButtons) {
+    button.setAttribute('aria-pressed', String(id === incident?.id));
   }
+  byId('incident-workspace').hidden = !incident;
+  byId('empty-queue').hidden = Boolean(incident);
   simulateMissing.checked = false;
+  resetAssessment();
+  if (!incident) return;
+
   byId('missing-label').textContent = `Simulate a missing ${incident.missingLabel} reading`;
   const kind = selected.id.startsWith('HIST-') ? 'Simulated history' : selected.custom ? 'Manual entry' : 'Demo case';
   byId('incident-meta').textContent = `${incident.id}  /  ${kind}  /  ${incident.site}`;
   byId('incident-title').textContent = incident.title;
   byId('incident-summary').textContent = incident.summary;
   renderMetrics();
-  resetAssessment();
+}
+
+function nextVisibleIncident() {
+  return [...incidentButtons.values()].find(({ button }) => !button.hidden);
+}
+
+function deleteSelectedIncident() {
+  if (!selected) return;
+  lastDeleted = incidentButtons.get(selected.id);
+  lastDeleted.button.hidden = true;
+  if (!selected.custom) {
+    deletedIds.add(selected.id);
+    saveDeletedIds();
+  }
+  byId('queue-feedback').hidden = false;
+  byId('queue-message').textContent = `Deleted ${selected.title} from this session.`;
+  const next = nextVisibleIncident();
+  selectIncident(next?.incident);
+  (next?.button ?? byId('new-incident')).focus();
+}
+
+function undoDeletion() {
+  if (!lastDeleted) return;
+  const { incident, button } = lastDeleted;
+  lastDeleted = undefined;
+  button.hidden = false;
+  if (deletedIds.delete(incident.id)) saveDeletedIds();
+  byId('queue-feedback').hidden = true;
+  selectIncident(incident);
+  button.focus();
 }
 
 function openSource(runbook) {
@@ -180,7 +234,8 @@ function addIncidentButton(incident, container, prepend = false) {
   button.append(element('span', incident.id, 'meta'), element('strong', incident.title),
     element('span', incident.site, 'site'));
   button.addEventListener('click', () => selectIncident(incident));
-  incidentButtons.set(incident.id, button);
+  button.hidden = deletedIds.has(incident.id);
+  incidentButtons.set(incident.id, { incident, button });
   if (prepend) container.prepend(button);
   else container.append(button);
 }
@@ -271,4 +326,6 @@ simulateMissing.addEventListener('change', () => {
   resetAssessment();
 });
 investigateButton.addEventListener('click', investigate);
-selectIncident(selected);
+byId('delete-incident').addEventListener('click', deleteSelectedIncident);
+byId('undo-delete').addEventListener('click', undoDeletion);
+selectIncident(nextVisibleIncident()?.incident);

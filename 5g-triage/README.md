@@ -66,6 +66,9 @@ handbook runbook with investigation steps when its readings are available.
 
 The manual form accepts measurements you provide. The demo and simulated
 history ship with invented readings. Runbook thresholds are training values.
+Use **Delete incident** to remove the selected case from your session queue.
+**Undo** restores the most recently deleted case. Removing a demo or history
+entry from your queue has no effect on the shared catalog.
 
 ## Architecture and testing
 
