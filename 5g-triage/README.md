@@ -60,9 +60,9 @@ handbook runbook with investigation steps when its readings are available.
 1. Click **New incident** and choose one of the 74 supplied sites.
 2. Enter a title, choose a domain, and fill in baseline and current telemetry.
    Leave unavailable values blank. At least one metric must have both readings.
-3. Click **Add and investigate**. The case is selected in the queue and kept
-   for the current page session. The site's ID, name, title, and notes stay in
-   the browser. The investigation endpoint receives only the telemetry.
+3. Click **Add and investigate**. The case is selected in the queue and saved
+   in this browser. The site's ID, name, title, and notes stay in the browser.
+   The investigation endpoint receives only the telemetry.
 
 The manual form accepts measurements you provide. The demo and simulated
 history ship with invented readings. Runbook thresholds are training values.
@@ -70,6 +70,21 @@ Choose **Delete incident** and confirm in the dialog to remove the selected
 case from your session queue.
 **Undo** restores the most recently deleted case. Removing a demo or history
 entry from your queue has no effect on the shared catalog.
+
+## Incident lifecycle
+
+The queue shows **Open** and **In Progress** cases. A successful investigation
+moves an open case to **In Progress**. Select **Close incident** and record the
+steps you performed, one per line. You can also record the outcome or a
+verification result. Confirm with **Save and close**.
+
+Only **Closed** cases appear in Incident History. Select one to review its
+completed steps. The ten seeded history cases show steps performed in the
+simulation. **Reopen incident** returns a closed case to **Open** and preserves
+its earlier closure notes for the next investigation.
+
+Lifecycle status, manual incidents, and closure notes are stored in browser
+local storage. Each browser maintains its own records.
 
 ## Architecture and testing
 

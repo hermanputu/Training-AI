@@ -92,6 +92,19 @@ export function siteLabel(siteId) {
   return `${siteId} / ${sites[siteId]}`;
 }
 
+const historicalSteps = [
+  ['Matched the link-down and loss-of-signal timestamps at both endpoints.', 'Inspected and reseated the affected patch connection.', 'Verified that the port returned to Up and the loss-of-signal alarm cleared.'],
+  ['Compared sector-edge RSRP against the neighboring sectors and the earlier baseline.', 'Reviewed antenna alarms and corrected the simulated antenna alignment issue.', 'Repeated signal and throughput measurements after the correction.'],
+  ['Repeated RTT probes between the same metro ring endpoints during the busy hour.', 'Compared queue depths and discards in both directions and moved the simulated traffic off the congested path.', 'Confirmed RTT and utilization returned near baseline.'],
+  ['Compared active users and PRB utilization with the same busy hour on prior days.', 'Checked adjacent-sector capacity and tested traffic redistribution.', 'Verified that busy-hour throughput improved with lower utilization.'],
+  ['Matched port-down and loss-of-signal alarms and checked maintenance records.', 'Checked both transceivers and replaced the simulated failed jumper.', 'Confirmed link stability and normal receive power after restoration.'],
+  ['Repeated RTT probes on the same uplink and reviewed queue depth and interface discards.', 'Moved the simulated peak traffic to a path with spare capacity.', 'Repeated the probes and checked that delay returned near baseline.'],
+  ['Grouped handover failures by target cell and cause code.', 'Compared neighbor relations with the change log and corrected the affected simulated relation.', 'Verified handover success against the baseline.'],
+  ['Compared RSRP and throughput with adjacent sectors.', 'Reviewed radio alarms and corrected the affected sector configuration in the simulation.', 'Repeated the coverage measurements after the change.'],
+  ['Reproduced the RTT and packet loss increase using the same probe endpoints.', 'Compared queue depths and discards, then redistributed simulated traffic.', 'Confirmed both RTT and packet loss improved after redistribution.'],
+  ['Reviewed the RSRP distribution and checked radio alarms and recent antenna changes.', 'Corrected the simulated coverage issue before retesting mobility.', 'Verified that signal strength and handover success recovered.'],
+];
+
 export const historicalIncidents = [
   ['30KDI0033', 'optical', 'Fiber outage with active LOS', 'The aggregation uplink stopped forwarding traffic.',
     { carrierUp: true, opticalLoss: false, receivePower: -12 },
@@ -127,6 +140,7 @@ export const historicalIncidents = [
   id: `HIST-${String(index + 1).padStart(3, '0')}`,
   site: siteLabel(siteId),
   title, summary, baseline, current,
+  performedSteps: historicalSteps[index],
   domain: profiles[profile].domain,
   missingMetric: profiles[profile].missingMetric,
   missingLabel: profiles[profile].missingLabel,

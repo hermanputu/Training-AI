@@ -36,7 +36,7 @@
       <aside class="panel queue" aria-labelledby="queue-heading">
         <h2 id="queue-heading">Incident queue</h2>
         <div id="incidents"></div>
-        <h3 class="queue-subheading" id="history-heading">Simulated incident history</h3>
+        <h3 class="queue-subheading" id="history-heading">Incident history</h3>
         <div class="history" id="incident-history" role="group" aria-labelledby="history-heading"></div>
       </aside>
       <section class="panel assessment" id="empty-queue" hidden>
@@ -51,20 +51,32 @@
               <h2 id="incident-title"></h2>
               <p id="incident-summary"></p>
             </div>
-            <button class="secondary danger" type="button" id="delete-incident">Delete incident</button>
+            <div class="incident-controls">
+              <span class="status workflow-status" id="incident-status" aria-live="polite"></span>
+              <button class="secondary danger" type="button" id="delete-incident">Delete incident</button>
+            </div>
           </div>
           <div id="metrics" class="metrics" aria-label="KPI readings"></div>
-          <div class="toolbar">
+          <div class="toolbar" id="investigation-toolbar">
             <label class="toggle"><input type="checkbox" id="simulate-missing"> <span id="missing-label"></span></label>
             <button type="button" id="investigate" class="primary">Investigate incident <span aria-hidden="true">→</span></button>
           </div>
+          <div class="workflow-actions">
+            <button class="secondary" type="button" id="close-incident" hidden>Close incident</button>
+            <button class="primary" type="button" id="reopen-incident" hidden>Reopen incident</button>
+          </div>
+          <p class="form-error" id="storage-warning" role="status" hidden>Browser storage is unavailable. Changes will be lost when you leave this page.</p>
         </section>
-        <section class="panel assessment" aria-labelledby="assessment-heading">
+        <section class="panel assessment" id="assessment-panel" aria-labelledby="assessment-heading">
           <div class="assessment-heading">
             <h2 id="assessment-heading">Triage assessment</h2>
             <span id="assessment-status" class="status"></span>
           </div>
           <div id="assessment" aria-live="polite"></div>
+        </section>
+        <section class="panel assessment" id="closure-history" aria-labelledby="closure-heading" hidden>
+          <h2 id="closure-heading">Troubleshooting history</h2>
+          <div id="closure-records"></div>
         </section>
       </div>
     </div>
@@ -86,8 +98,27 @@
       </fieldset>
       <p class="form-error" id="form-error" role="alert" hidden></p>
       <div class="form-actions">
-        <span>Added incidents are kept for this session.</span>
+        <span>Incidents and closure notes are saved in this browser.</span>
         <button class="primary" type="submit">Add and investigate</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog class="incident-dialog" id="close-dialog" aria-labelledby="close-title">
+    <form id="close-form">
+      <h2 id="close-title">Close incident</h2>
+      <p class="placeholder" id="close-description"></p>
+      <div class="closure-fields">
+        <label>Steps performed
+          <textarea name="steps" rows="5" maxlength="2400" required placeholder="Enter one completed step per line."></textarea>
+        </label>
+        <label>Outcome or verification (optional)
+          <textarea name="outcome" rows="2" maxlength="600"></textarea>
+        </label>
+      </div>
+      <p class="form-error" id="close-error" role="alert" hidden></p>
+      <div class="form-actions delete-actions">
+        <button class="secondary" type="button" id="cancel-close">Cancel</button>
+        <button class="primary" type="submit">Save and close</button>
       </div>
     </form>
   </dialog>

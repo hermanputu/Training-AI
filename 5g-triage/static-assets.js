@@ -5,6 +5,7 @@ export const assets = new Map([
   ['/assets/indosat-ooredoo-hutchison.svg', ['assets/indosat-ooredoo-hutchison.svg', 'image/svg+xml']],
   ['/assets/flan-t5-APACHE-2.0.txt', ['assets/flan-t5-APACHE-2.0.txt', 'text/plain']],
   ['/app.js', ['app.js', 'text/javascript']],
+  ['/incident-workflow.js', ['incident-workflow.js', 'text/javascript']],
   ['/cases.js', ['cases.js', 'text/javascript']],
   ['/sites.js', ['sites.js', 'text/javascript']],
   ['/triage.js', ['triage.js', 'text/javascript']],

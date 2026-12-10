@@ -1,6 +1,7 @@
 import { incidents, metrics } from './cases.js';
 import { formatReading } from './triage.js';
 import { historicalIncidents, profiles, siteLabel, sites } from './sites.js';
+import { initialWorkflow, transitionWorkflow, workflowLabels } from './incident-workflow.js';
 
 const byId = id => document.getElementById(id);
 const queue = byId('incidents');
@@ -15,12 +16,13 @@ const incidentDialog = byId('incident-dialog');
 const incidentForm = byId('incident-form');
 const profileSelect = incidentForm.elements.namedItem('profile');
 const incidentButtons = new Map();
+const workflowStorageKey = 'copilot-incident-workflow-v1';
+const savedWorkspace = readWorkspace();
 const deletedStorageKey = 'copilot-deleted-incidents';
 const deletedIds = readDeletedIds();
 let selected;
 let lastDeleted;
 let pendingInvestigation;
-let nextIncidentId = 1;
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -69,12 +71,84 @@ function readDeletedIds() {
   }
 }
 
+function readWorkspace() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(workflowStorageKey) ?? '{}');
+    return {
+      manualIncidents: Array.isArray(saved?.manualIncidents) ? saved.manualIncidents : [],
+      workflows: saved?.workflows ?? {},
+    };
+  } catch {
+    return { manualIncidents: [], workflows: {} };
+  }
+}
+
+function saveWorkspace(incident) {
+  try {
+    const workspace = readWorkspace();
+    if (incident.custom && !workspace.manualIncidents.some(item => item.id === incident.id)) {
+      const { workflow, ...manualIncident } = incident;
+      workspace.manualIncidents.push(manualIncident);
+    }
+    workspace.workflows[incident.id] = incident.workflow;
+    localStorage.setItem(workflowStorageKey, JSON.stringify(workspace));
+    byId('storage-warning').hidden = true;
+  } catch {
+    byId('storage-warning').hidden = false;
+  }
+}
+
 function saveDeletedIds() {
   try {
     sessionStorage.setItem(deletedStorageKey, JSON.stringify([...deletedIds]));
   } catch {
     // Deletion and undo still work in memory when browser storage is unavailable.
   }
+}
+
+function setWorkflowBadge(badge, status) {
+  badge.textContent = workflowLabels[status];
+  badge.dataset.state = status;
+}
+
+function displayTimestamp(value) {
+  return new Date(value).toLocaleString();
+}
+
+function renderWorkflow(incident) {
+  const { status, closures } = incident.workflow;
+  setWorkflowBadge(byId('incident-status'), status);
+  byId('close-incident').hidden = status !== 'in-progress';
+  byId('reopen-incident').hidden = status !== 'closed';
+  byId('investigation-toolbar').hidden = status === 'closed';
+  byId('assessment-panel').hidden = status === 'closed';
+  byId('closure-history').hidden = !closures.length;
+  const records = [...closures].reverse().map(record => {
+    const article = element('article', '', 'finding closure-entry');
+    const heading = record.simulated ? 'Steps performed in the simulation' : 'Steps performed';
+    article.append(element('h3', heading));
+    if (record.closedAt) article.append(element('p', `Closed ${displayTimestamp(record.closedAt)}`, 'evidence'));
+    const steps = element('ol', '');
+    steps.append(...record.steps.map(step => element('li', step)));
+    article.append(steps);
+    if (record.outcome) article.append(element('p', `Outcome · ${record.outcome}`));
+    if (record.reopenedAt) article.append(element('p', `Reopened ${displayTimestamp(record.reopenedAt)}`, 'evidence'));
+    return article;
+  });
+  byId('closure-records').replaceChildren(...records);
+}
+
+function applyWorkflow(incident, event) {
+  const next = transitionWorkflow(incident.workflow, event, new Date().toISOString());
+  if (next === incident.workflow) return false;
+  incident.workflow = next;
+  saveWorkspace(incident);
+  const { button, badge } = incidentButtons.get(incident.id);
+  setWorkflowBadge(badge, next.status);
+  const group = next.status === 'closed' ? history : queue;
+  if (button.parentElement !== group) group.prepend(button);
+  renderWorkflow(incident);
+  return true;
 }
 
 function selectIncident(incident) {
@@ -94,6 +168,7 @@ function selectIncident(incident) {
   byId('incident-title').textContent = incident.title;
   byId('incident-summary').textContent = incident.summary;
   renderMetrics();
+  renderWorkflow(incident);
 }
 
 function nextVisibleIncident() {
@@ -104,10 +179,8 @@ function deleteSelectedIncident() {
   if (!selected) return;
   lastDeleted = incidentButtons.get(selected.id);
   lastDeleted.button.hidden = true;
-  if (!selected.custom) {
-    deletedIds.add(selected.id);
-    saveDeletedIds();
-  }
+  deletedIds.add(selected.id);
+  saveDeletedIds();
   byId('queue-feedback').hidden = false;
   byId('queue-message').textContent = `Deleted ${selected.title} from this session.`;
   const next = nextVisibleIncident();
@@ -194,6 +267,7 @@ function renderAssessment(result) {
 }
 
 async function investigate() {
+  if (!selected || selected.workflow.status === 'closed') return;
   const investigation = new AbortController();
   pendingInvestigation = investigation;
   investigateButton.disabled = true;
@@ -214,7 +288,10 @@ async function investigate() {
     });
     const result = await response.json();
     if (!response.ok) throw new Error(result.error);
-    if (pendingInvestigation === investigation) renderAssessment(result);
+    if (pendingInvestigation === investigation) {
+      applyWorkflow(selected, { type: 'investigated' });
+      renderAssessment(result);
+    }
   } catch {
     if (pendingInvestigation !== investigation) return;
     statusBadge.textContent = 'Investigation failed';
@@ -229,14 +306,21 @@ async function investigate() {
   }
 }
 
-function addIncidentButton(incident, container, prepend = false) {
+function addIncidentButton(incident, prepend = false) {
+  const saved = savedWorkspace.workflows[incident.id];
+  incident.workflow = saved && Object.hasOwn(workflowLabels, saved.status) && Array.isArray(saved.closures)
+    ? saved
+    : initialWorkflow(incident.performedSteps);
   const button = element('button', '', 'queue-item');
+  const badge = element('span', '', 'status workflow-status');
+  setWorkflowBadge(badge, incident.workflow.status);
   button.type = 'button';
   button.append(element('span', incident.id, 'meta'), element('strong', incident.title),
-    element('span', incident.site, 'site'));
+    element('span', incident.site, 'site'), badge);
   button.addEventListener('click', () => selectIncident(incident));
   button.hidden = deletedIds.has(incident.id);
-  incidentButtons.set(incident.id, { incident, button });
+  incidentButtons.set(incident.id, { incident, button, badge });
+  const container = incident.workflow.status === 'closed' ? history : queue;
   if (prepend) container.prepend(button);
   else container.append(button);
 }
@@ -280,8 +364,8 @@ function readSnapshot(form, snapshot, keys) {
   }));
 }
 
-for (const incident of incidents) addIncidentButton(incident, queue);
-for (const incident of historicalIncidents) addIncidentButton(incident, history);
+for (const incident of [...incidents, ...historicalIncidents]) addIncidentButton(incident);
+for (const incident of savedWorkspace.manualIncidents) addIncidentButton(incident, true);
 
 const siteSelect = incidentForm.elements.namedItem('siteId');
 siteSelect.append(option('', 'Select a site'));
@@ -311,13 +395,14 @@ incidentForm.addEventListener('submit', event => {
   }
 
   const incident = {
-    id: `INPUT-${String(nextIncidentId++).padStart(3, '0')}`,
+    id: `INPUT-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     custom: true,
     site: siteLabel(siteId),
     title, domain, missingMetric, missingLabel, baseline, current,
     summary: data.get('notes').trim(),
   };
-  addIncidentButton(incident, queue, true);
+  addIncidentButton(incident, true);
+  saveWorkspace(incident);
   selectIncident(incident);
   incidentDialog.close();
   investigate();
@@ -327,6 +412,35 @@ simulateMissing.addEventListener('change', () => {
   resetAssessment();
 });
 investigateButton.addEventListener('click', investigate);
+const closeDialog = byId('close-dialog');
+const closeForm = byId('close-form');
+byId('close-incident').addEventListener('click', () => {
+  if (selected?.workflow.status !== 'in-progress') return;
+  closeForm.reset();
+  byId('close-error').hidden = true;
+  byId('close-description').textContent = `${selected.id} · ${selected.title}`;
+  closeDialog.showModal();
+});
+byId('cancel-close').addEventListener('click', () => closeDialog.close());
+closeForm.addEventListener('submit', event => {
+  event.preventDefault();
+  const data = new FormData(closeForm);
+  if (!applyWorkflow(selected, { type: 'close', steps: data.get('steps'), outcome: data.get('outcome') })) {
+    const error = byId('close-error');
+    error.textContent = 'Enter at least one step you performed before closing the incident.';
+    error.hidden = false;
+    return;
+  }
+  closeDialog.close();
+  selectIncident(selected);
+  byId('reopen-incident').focus();
+});
+byId('reopen-incident').addEventListener('click', () => {
+  if (applyWorkflow(selected, { type: 'reopen' })) {
+    selectIncident(selected);
+    investigateButton.focus();
+  }
+});
 byId('delete-incident').addEventListener('click', () => {
   if (!selected) return;
   byId('delete-description').textContent = `Remove “${selected.title}” (${selected.id}) from this session’s queue?`;
