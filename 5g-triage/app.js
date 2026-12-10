@@ -184,6 +184,7 @@ function deleteSelectedIncident() {
   saveDeletedIds();
   byId('queue-feedback').hidden = false;
   byId('queue-message').textContent = `Deleted ${selected.title} from this session.`;
+  renderRestoreButton();
   const next = nextVisibleIncident();
   selectIncident(next?.incident);
   (next?.button ?? byId('new-incident')).focus();
@@ -195,6 +196,7 @@ function undoDeletion() {
   lastDeleted = undefined;
   button.hidden = false;
   if (deletedIds.delete(incident.id)) saveDeletedIds();
+  renderRestoreButton();
   byId('queue-feedback').hidden = true;
   selectIncident(incident);
   button.focus();
@@ -206,9 +208,12 @@ function openSource(runbook) {
   byId('source-section').textContent = runbook.section;
   byId('source-passage').textContent = runbook.passage;
   const actions = byId('source-actions');
-  actions.replaceChildren(...(runbook.custom ? runbook.actions.map(action => element('li', action)) : []));
-  actions.hidden = !actions.childElementCount;
-  byId('source-type').textContent = runbook.custom ? 'Browser-added runbook' : 'Synthetic training runbook';
+  if (actions) {
+    actions.replaceChildren(...(runbook.custom ? runbook.actions.map(action => element('li', action)) : []));
+    actions.hidden = !actions.childElementCount;
+  }
+  const sourceType = byId('source-type');
+  if (sourceType) sourceType.textContent = runbook.custom ? 'Browser-added runbook' : 'Synthetic training runbook';
   sourceDialog.showModal();
 }
 
@@ -338,12 +343,6 @@ function option(value, label) {
   return node;
 }
 
-const knowledgeDialog = byId('knowledge-dialog');
-const knowledgeForm = byId('knowledge-form');
-const knowledgeMetric = knowledgeForm.elements.namedItem('metric');
-const knowledgeOperator = knowledgeForm.elements.namedItem('operator');
-const knowledgeState = knowledgeForm.elements.namedItem('state');
-const knowledgeThreshold = knowledgeForm.elements.namedItem('threshold');
 const knowledgeStorageKey = 'copilot-runbook-knowledge-v1';
 
 function readKnowledge() {
@@ -355,75 +354,84 @@ function readKnowledge() {
   }
 }
 
-function renderKnowledgeRule() {
-  const { states, unit } = metrics[knowledgeMetric.value];
-  byId('knowledge-comparison').hidden = Boolean(states);
-  byId('knowledge-number').hidden = Boolean(states);
-  byId('knowledge-state').hidden = !states;
-  knowledgeThreshold.disabled = Boolean(states);
-  knowledgeState.disabled = !states;
-  knowledgeThreshold.placeholder = unit || '';
-  if (states) {
-    knowledgeState.replaceChildren(option('true', states.true), option('false', states.false));
+function initKnowledge() {
+  const knowledgeDialog = byId('knowledge-dialog');
+  const knowledgeForm = byId('knowledge-form');
+  if (!knowledgeForm) return;
+  const knowledgeMetric = knowledgeForm.elements.namedItem('metric');
+  const knowledgeOperator = knowledgeForm.elements.namedItem('operator');
+  const knowledgeState = knowledgeForm.elements.namedItem('state');
+  const knowledgeThreshold = knowledgeForm.elements.namedItem('threshold');
+  function renderKnowledgeRule() {
+    const { states, unit } = metrics[knowledgeMetric.value];
+    byId('knowledge-comparison').hidden = Boolean(states);
+    byId('knowledge-number').hidden = Boolean(states);
+    byId('knowledge-state').hidden = !states;
+    knowledgeThreshold.disabled = Boolean(states);
+    knowledgeState.disabled = !states;
+    knowledgeThreshold.placeholder = unit || '';
+    if (states) {
+      knowledgeState.replaceChildren(option('true', states.true), option('false', states.false));
+    }
   }
-}
 
-function renderSavedKnowledge(books) {
-  byId('saved-knowledge').hidden = books.length === 0;
-  byId('knowledge-list').replaceChildren(...books.map(book => citationButton({ ...book, custom: true })));
-}
+  function renderSavedKnowledge(books) {
+    byId('saved-knowledge').hidden = books.length === 0;
+    byId('knowledge-list').replaceChildren(...books.map(book => citationButton({ ...book, custom: true })));
+  }
 
-for (const [key, { label }] of Object.entries(metrics)) knowledgeMetric.append(option(key, label));
-for (const [key, { label }] of Object.entries(numericRules)) knowledgeOperator.append(option(key, label));
-knowledgeMetric.addEventListener('change', renderKnowledgeRule);
-byId('add-knowledge').addEventListener('click', () => {
-  knowledgeForm.reset();
-  byId('knowledge-error').hidden = true;
-  renderKnowledgeRule();
-  renderSavedKnowledge(readKnowledge());
-  knowledgeDialog.showModal();
-});
-byId('cancel-knowledge').addEventListener('click', () => knowledgeDialog.close());
-knowledgeForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const data = new FormData(knowledgeForm);
-  const books = readKnowledge();
-  const error = byId('knowledge-error');
-  const title = data.get('title').trim();
-  const hypothesis = data.get('hypothesis').trim();
-  const section = data.get('section').trim();
-  const passage = data.get('passage').trim();
-  const actions = data.get('steps').split('\n').map(line => line.trim()).filter(Boolean);
-  const metric = knowledgeMetric.value;
-  const isState = Boolean(metrics[metric].states);
-  const operator = isState ? 'state' : knowledgeOperator.value;
-  const value = isState ? knowledgeState.value === 'true' : knowledgeThreshold.valueAsNumber;
-  const validValue = isState || (Number.isFinite(value) && (!['risesBy', 'fallsBy'].includes(operator) || value > 0));
-  if (books.length >= maxCustomRunbooks) {
-    error.textContent = `This browser can store up to ${maxCustomRunbooks} custom runbooks.`;
-  } else if (!title || !hypothesis || !section || !passage || !actions.length
-      || actions.length > 5 || actions.some(action => action.length > 160) || !validValue) {
-    error.textContent = 'Complete every field. Enter up to five checks of 160 characters each and a valid threshold. Changes from baseline must be positive.';
-  } else {
-    const next = Math.max(firstCustomRunbook - 1, ...books.map(({ id }) => Number(id.slice(3)))) + 1;
-    const id = `RB-${String(next).padStart(2, '0')}`;
-    const updated = [...books, { id, title, hypothesis, section, passage, actions, metric, operator, value }];
-    try {
-      localStorage.setItem(knowledgeStorageKey, JSON.stringify(updated));
-    } catch {
-      error.textContent = 'Browser storage is unavailable. The runbook could not be saved.';
-      error.hidden = false;
+  for (const [key, { label }] of Object.entries(metrics)) knowledgeMetric.append(option(key, label));
+  for (const [key, { label }] of Object.entries(numericRules)) knowledgeOperator.append(option(key, label));
+  knowledgeMetric.addEventListener('change', renderKnowledgeRule);
+  byId('add-knowledge').addEventListener('click', () => {
+    knowledgeForm.reset();
+    byId('knowledge-error').hidden = true;
+    renderKnowledgeRule();
+    renderSavedKnowledge(readKnowledge());
+    knowledgeDialog.showModal();
+  });
+  byId('cancel-knowledge').addEventListener('click', () => knowledgeDialog.close());
+  knowledgeForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const data = new FormData(knowledgeForm);
+    const books = readKnowledge();
+    const error = byId('knowledge-error');
+    const title = data.get('title').trim();
+    const hypothesis = data.get('hypothesis').trim();
+    const section = data.get('section').trim();
+    const passage = data.get('passage').trim();
+    const actions = data.get('steps').split('\n').map(line => line.trim()).filter(Boolean);
+    const metric = knowledgeMetric.value;
+    const isState = Boolean(metrics[metric].states);
+    const operator = isState ? 'state' : knowledgeOperator.value;
+    const value = isState ? knowledgeState.value === 'true' : knowledgeThreshold.valueAsNumber;
+    const validValue = isState || (Number.isFinite(value) && (!['risesBy', 'fallsBy'].includes(operator) || value > 0));
+    if (books.length >= maxCustomRunbooks) {
+      error.textContent = `This browser can store up to ${maxCustomRunbooks} custom runbooks.`;
+    } else if (!title || !hypothesis || !section || !passage || !actions.length
+        || actions.length > 5 || actions.some(action => action.length > 160) || !validValue) {
+      error.textContent = 'Complete every field. Enter up to five checks of 160 characters each and a valid threshold. Changes from baseline must be positive.';
+    } else {
+      const next = Math.max(firstCustomRunbook - 1, ...books.map(({ id }) => Number(id.slice(3)))) + 1;
+      const id = `RB-${String(next).padStart(2, '0')}`;
+      const updated = [...books, { id, title, hypothesis, section, passage, actions, metric, operator, value }];
+      try {
+        localStorage.setItem(knowledgeStorageKey, JSON.stringify(updated));
+      } catch {
+        error.textContent = 'Browser storage is unavailable. The runbook could not be saved.';
+        error.hidden = false;
+        return;
+      }
+      error.hidden = true;
+      knowledgeForm.reset();
+      renderKnowledgeRule();
+      renderSavedKnowledge(updated);
+      byId('knowledge-status').textContent = `${id} saved. It will be included in the next investigation in this browser.`;
       return;
     }
-    error.hidden = true;
-    knowledgeForm.reset();
-    renderKnowledgeRule();
-    renderSavedKnowledge(updated);
-    byId('knowledge-status').textContent = `${id} saved. It will be included in the next investigation in this browser.`;
-    return;
-  }
-  error.hidden = false;
-});
+    error.hidden = false;
+  });
+}
 
 function renderTelemetryFields() {
   const fields = profiles[profileSelect.value].metrics.map(key => {
@@ -546,3 +554,28 @@ deleteDialog.addEventListener('close', () => {
 });
 byId('undo-delete').addEventListener('click', undoDeletion);
 selectIncident(nextVisibleIncident()?.incident);
+
+// The queue is usable even if the optional knowledge form is absent in older markup.
+initKnowledge();
+
+function renderRestoreButton() {
+  const restore = byId('restore-incidents');
+  if (restore) restore.hidden = ![...deletedIds].some(id => incidentButtons.has(id));
+}
+
+byId('restore-incidents')?.addEventListener('click', () => {
+  for (const id of deletedIds) {
+    const item = incidentButtons.get(id);
+    if (!item) continue;
+    item.button.hidden = false;
+    deletedIds.delete(id);
+  }
+  lastDeleted = undefined;
+  saveDeletedIds();
+  byId('queue-feedback').hidden = true;
+  renderRestoreButton();
+  const next = nextVisibleIncident();
+  if (!selected) selectIncident(next?.incident);
+  (incidentButtons.get(selected?.id)?.button ?? next?.button)?.focus();
+});
+renderRestoreButton();

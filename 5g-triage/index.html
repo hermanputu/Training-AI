@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1020">
   <title>Network Triage</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js"></script>
+  <script type="module" src="./app.js?v=queue-recovery-1"></script>
 </head>
 <body>
   <header class="topbar">
@@ -39,6 +39,7 @@
       <aside class="panel queue" aria-labelledby="queue-heading">
         <h2 id="queue-heading">Incident queue</h2>
         <div id="incidents"></div>
+        <button class="secondary" type="button" id="restore-incidents" hidden>Restore deleted incidents</button>
         <h3 class="queue-subheading" id="history-heading">Incident history</h3>
         <div class="history" id="incident-history" role="group" aria-labelledby="history-heading"></div>
       </aside>
