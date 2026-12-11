@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Network Triage Assistant — 8-Minute Presentation (Indosat Ooredoo Hutchison)</title>
+  <style>
+    :root {
+      --ioh-magenta: #e6007e;
+      --ioh-magenta-dark: #b80064;
+      --ioh-yellow: #ffd100;
+      --ioh-navy: #14233c;
+      --ioh-teal: #00a896;
+      --ioh-red: #e11d48;
+      --ioh-bg: #f4f6fa;
+      --ioh-card: #ffffff;
+      --ioh-border: #d5deeb;
+      --ioh-text: #1c2838;
+      --ioh-muted: #5a6a82;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #0f172a;
+      color: var(--ioh-text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .deck-wrapper {
+      width: 100%;
+      max-width: 1220px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #fff;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      padding: 18px 30px 14px;
+      background: #ffffff;
+      overflow: hidden;
+    }
+
+    .slide.active { display: flex; }
+
+    /* Header */
+    .slide-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1.5px solid #e6ecf5;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cemana-pill {
+      background: var(--ioh-magenta);
+      color: #fff;
+      font-weight: 800;
+      font-size: 11.5px;
+      letter-spacing: 0.05em;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    .cemana-sub {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ioh-navy);
+      padding-left: 8px;
+      border-left: 2px solid var(--ioh-navy);
+    }
+
+    .ioh-logo-img {
+      height: 36px;
+      width: auto;
+      display: block;
+      position: relative;
+      z-index: 3;
+    }
+
+    /* Title row */
+    .slide-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .slide-title {
+      font-size: 27px;
+      font-weight: 900;
+      color: var(--ioh-navy);
+      letter-spacing: -0.02em;
+    }
+
+    .slide-title span.accent { color: var(--ioh-magenta); }
+
+    .time-badge {
+      flex-shrink: 0;
+      font-size: 11.5px;
+      font-weight: 800;
+      color: var(--ioh-navy);
+      background: var(--ioh-yellow);
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    /* Reference Pill Strip (Type / Focus / Objective) */
+    .meta-pills {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1.15fr;
+      gap: 10px;
+    }
+
+    .meta-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border-radius: 999px;
+      padding: 10px 16px;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ioh-navy);
+    }
+
+    .meta-pill.magenta { border: 2px solid var(--ioh-magenta); }
+    .meta-pill.yellow { border: 2px solid var(--ioh-yellow); }
+    .meta-pill span.lbl { color: var(--ioh-magenta-dark); font-weight: 800; }
+    .meta-pill.yellow span.lbl { color: #9a7400; }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; flex: 1; min-height: 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; flex: 1; min-height: 0; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+
+    .ref-card {
+      background: #fff;
+      border: 2px solid var(--ioh-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .ref-card.magenta { border-color: var(--ioh-magenta); }
+    .ref-card.teal { border-color: var(--ioh-teal); }
+    .ref-card.yellow { border-color: var(--ioh-yellow); }
+    .ref-card.navy { border-color: var(--ioh-navy); }
+
+    .ref-card-head {
+      padding: 10px 16px;
+      font-size: 15.5px;
+      font-weight: 800;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .ref-card-head.magenta { background: var(--ioh-magenta); }
+    .ref-card-head.teal { background: var(--ioh-teal); }
+    .ref-card-head.navy { background: var(--ioh-navy); }
+    .ref-card-head.yellow { background: var(--ioh-yellow); color: var(--ioh-navy); }
+
+    .ref-card-body {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 10px;
+      flex: 1;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    ul.clean { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    ul.clean li { position: relative; padding-left: 16px; }
+    ul.clean li::before { content: "•"; position: absolute; left: 0; color: var(--ioh-magenta); font-weight: 900; }
+    ul.checks li::before { content: "✓"; color: var(--ioh-teal); font-weight: 900; }
+
+    /* Infographic Pipeline */
+    .flow-row {
+      display: flex;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    .flow-pill {
+      flex: 1;
+      border-radius: 12px;
+      padding: 14px 10px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 4px;
+      color: #fff;
+      font-weight: 800;
+      font-size: 14.5px;
+    }
+
+    .flow-pill.red { background: var(--ioh-red); }
+    .flow-pill.teal { background: var(--ioh-teal); }
+    .flow-pill.yellow { background: var(--ioh-yellow); color: var(--ioh-navy); }
+    .flow-pill.magenta { background: var(--ioh-magenta); }
+    .flow-pill.white { background: #fff; color: var(--ioh-navy); border: 2px solid var(--ioh-border); }
+
+    .flow-sub { font-size: 11px; font-weight: 600; opacity: 0.92; }
+    .flow-arrow { display: flex; align-items: center; font-size: 18px; font-weight: 900; color: var(--ioh-navy); }
+
+    /* Numbered Roadmap Badges like Reference */
+    .roadmap-card {
+      flex: 1;
+      background: #fff;
+      border-radius: 14px;
+      padding: 24px 12px 18px;
+      min-height: 140px;
+      text-align: center;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      border: 2px solid var(--ioh-border);
+    }
+
+    .roadmap-card.magenta { border-color: var(--ioh-magenta); }
+    .roadmap-card.teal { border-color: var(--ioh-teal); }
+    .roadmap-card.yellow { border-color: var(--ioh-yellow); }
+    .roadmap-card.navy { border-color: var(--ioh-navy); background: var(--ioh-navy); color: #fff; }
+
+    .num-badge {
+      position: absolute;
+      top: -11px;
+      left: 10px;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .num-badge.magenta { background: var(--ioh-magenta); }
+    .num-badge.teal { background: var(--ioh-teal); }
+    .num-badge.yellow { background: var(--ioh-yellow); color: var(--ioh-navy); }
+
+    /* Hero Banner */
+    .hero-box {
+      background: #f8fafd;
+      border: 2px solid var(--ioh-navy);
+      border-left: 8px solid var(--ioh-yellow);
+      border-radius: 14px;
+      padding: 34px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-title {
+      font-size: 40px;
+      font-weight: 900;
+      color: var(--ioh-navy);
+      line-height: 1.15;
+    }
+
+    .hero-sub {
+      font-size: 17.5px;
+      color: var(--ioh-text);
+      line-height: 1.5;
+      max-width: 920px;
+    }
+
+    .demo-link-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--ioh-magenta);
+      color: #fff;
+      text-decoration: none;
+      font-weight: 800;
+      font-size: 13.5px;
+      padding: 8px 18px;
+      border-radius: 999px;
+      width: fit-content;
+      box-shadow: 0 4px 14px rgba(230, 0, 126, 0.28);
+    }
+
+    .demo-link-pill:hover { background: var(--ioh-magenta-dark); }
+
+    .highlight-tag {
+      display: inline-block;
+      background: var(--ioh-yellow);
+      color: var(--ioh-navy);
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 13px;
+    }
+
+    .svg-icon {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .svg-icon-lg {
+      width: 34px;
+      height: 34px;
+      margin: 0 auto 4px;
+      display: block;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: #eef2f7;
+      color: var(--ioh-navy);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .slide-footer {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid #e6ecf5;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--ioh-muted);
+      font-weight: 600;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 10px 16px;
+      border-radius: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-group { display: flex; align-items: center; gap: 8px; }
+
+    button {
+      border: none;
+      border-radius: 7px;
+      padding: 7px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #334155;
+      color: #f8fafc;
+    }
+
+    button:hover { background: #475569; }
+    button.primary { background: var(--ioh-magenta); color: #fff; }
+    button.primary:hover { background: var(--ioh-magenta-dark); }
+    button.yellow { background: var(--ioh-yellow); color: var(--ioh-navy); }
+
+    .timer-display {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--ioh-yellow);
+      min-width: 72px;
+      text-align: center;
+    }
+
+    .dots { display: flex; gap: 6px; align-items: center; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; background: #475569; cursor: pointer; border: none; padding: 0; }
+    .dot.active { background: var(--ioh-magenta); transform: scale(1.25); }
+
+    .notes-panel {
+      display: none;
+      background: #1e293b;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 14px 18px;
+      border-left: 4px solid var(--ioh-yellow);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .notes-panel.open { display: block; }
+    .notes-panel strong { color: var(--ioh-yellow); }
+
+    @page { size: 13.333in 7.5in; margin: 0; }
+    @media print {
+      body { background: #fff; padding: 0; display: block; }
+      .controls, .notes-panel { display: none !important; }
+      .deck-wrapper { max-width: none; gap: 0; }
+      .stage { aspect-ratio: auto; box-shadow: none; border-radius: 0; overflow: visible; }
+      .slide { position: relative; display: flex !important; width: 13.333in; height: 7.5in; page-break-after: always; break-after: page; }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck-wrapper">
+    <div class="stage" id="stage">
+
+      <!-- SLIDE 1: TITLE & OVERVIEW (MATCHES INFOGRAPHIC TOP) -->
+      <section class="slide active" data-notes="0:00–0:45 | Good morning everyone. We are Group Cemana. Today we present Option 2: Network Triage Assistant for Telecom RAG Development. This tool uses Agentic RAG to help network engineers compare alarms, KPIs, and runbooks across optical, transport, and radio problems. You can try the live website at https://network-operations-copilot.vercel.app/.">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Connected Excellence, Mindset &amp; AI Network Automation</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-body" style="justify-content: center; gap: 18px;">
+          <div class="hero-box" style="flex-direction: row; align-items: center; justify-content: space-between; gap: 24px;">
+            <div style="display: flex; flex-direction: column; gap: 14px; flex: 1;">
+              <div style="font-size: 13px; font-weight: 800; color: var(--ioh-magenta); text-transform: uppercase;">
+                Option 2: Based on Minimal Agent Code Project – Telecom RAG Development
+              </div>
+              <h1 class="hero-title">Network Triage Assistant</h1>
+              <p class="hero-sub">
+                <strong>Background:</strong> Network engineers compare alarms, KPI changes, and runbooks across optical, transport, and radio incidents. Our AI assistant finds the right runbook, explains the probable cause, and shows clear next steps.
+              </p>
+              <div>
+                <a class="demo-link-pill" href="https://network-operations-copilot.vercel.app/" target="_blank" rel="noopener noreferrer">
+                  Live Demo Website: https://network-operations-copilot.vercel.app/ ↗
+                </a>
+              </div>
+            </div>
+            <!-- Telecom 5G Tower + Fiber + AI Illustration -->
+            <svg width="210" height="190" viewBox="0 0 210 190" fill="none" aria-hidden="true" style="flex-shrink: 0;">
+              <circle cx="105" cy="95" r="82" fill="#eef3fb" stroke="#dce5f2" stroke-width="2"/>
+              <!-- Signal Waves -->
+              <path d="M58 58 C44 74, 44 102, 58 118" stroke="#e6007e" stroke-width="4" stroke-linecap="round"/>
+              <path d="M44 46 C24 70, 24 106, 44 130" stroke="#ffd100" stroke-width="4" stroke-linecap="round"/>
+              <path d="M152 58 C166 74, 166 102, 152 118" stroke="#e6007e" stroke-width="4" stroke-linecap="round"/>
+              <path d="M166 46 C186 70, 186 106, 166 130" stroke="#ffd100" stroke-width="4" stroke-linecap="round"/>
+              <!-- 5G Tower -->
+              <circle cx="105" cy="52" r="9" fill="#e6007e"/>
+              <path d="M105 61 L82 146 L128 146 Z" fill="#14233c"/>
+              <path d="M90 116 L120 116 M95 94 L115 94" stroke="#ffd100" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- Optical Fiber Base -->
+              <path d="M40 156 Q105 144 170 156" stroke="#00a896" stroke-width="5" stroke-linecap="round"/>
+              <circle cx="40" cy="156" r="5" fill="#00a896"/>
+              <circle cx="170" cy="156" r="5" fill="#00a896"/>
+            </svg>
+          </div>
+
+          <div class="meta-pills">
+            <div class="meta-pill magenta"><span class="lbl">Type:</span> Agentic RAG (Retrieval-Augmented Generation)</div>
+            <div class="meta-pill yellow"><span class="lbl">Focus:</span> Telecom Knowledge Base &amp; Network Operations</div>
+            <div class="meta-pill magenta"><span class="lbl">Objective:</span> Find probable cause &amp; cite next checks</div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Network Triage Assistant • Indosat Ooredoo Hutchison</span>
+          <span>Time: 0:00 – 0:45</span>
+          <span>Slide 1 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 2: PROBLEM & VALUE (MATCHES INFOGRAPHIC TOP RIGHT) -->
+      <section class="slide" data-notes="0:45–1:30 | First, what is the problem? Checking an incident today is manual and slow because knowledge is spread across SOPs, runbooks, and vendor docs, and it depends on each person's experience. Our tool gives 3 clear values: faster first checking (target under 1 minute), consistent steps from our knowledge base, and clear runbook proof so the AI never guesses.">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Problem &amp; Value</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Why We Built This: <span class="accent">Problem → Value</span></h2>
+          <span class="time-badge">0:45 – 1:30</span>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="grid-2">
+            <div class="ref-card magenta">
+              <div class="ref-card-head magenta">
+                <span>Problem (Today)</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li><strong>Manual &amp; time-consuming:</strong> Engineers check alarms, KPIs, and docs by hand across multiple tools.</li>
+                  <li><strong>Knowledge is scattered:</strong> Important rules sit in separate SOPs, runbooks, and vendor documents.</li>
+                  <li><strong>Depends on individual experience:</strong> Junior and senior staff may investigate the same alarm differently.</li>
+                  <li><strong>Plain AI can guess wrong:</strong> Without our runbook rules, a normal AI chatbot may make up answers.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card yellow">
+              <div class="ref-card-head yellow">
+                <span>Value (With Network Triage Assistant)</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean checks">
+                  <li><strong>Faster initial investigation:</strong> Target is to cut L1 check time from 15–30 min to <strong>&lt; 1 minute</strong>.</li>
+                  <li><strong>Consistent &amp; knowledge-driven:</strong> Every engineer gets the same validated runbook steps.</li>
+                  <li><strong>Traceable recommendations (citations):</strong> Every answer links to exact runbook IDs (<code>RB-04</code>, <code>RB-05</code>, <code>RB-02</code>).</li>
+                  <li><strong>Safe &amp; flexible:</strong> Stops and asks if data is missing, and lets teams add new rules (<code>RB-06+</code>) anytime.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Network Triage Assistant • Indosat Ooredoo Hutchison</span>
+          <span>Time: 0:45 – 1:30</span>
+          <span>Slide 2 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 3: RAG & AGENT PIPELINE (MATCHES INFOGRAPHIC MIDDLE) -->
+      <section class="slide" data-notes="1:30–2:30 | Let's look closer at how RAG works in our app. RAG has 3 simple steps. Step 1, Retrieve: our MCP tool checks the KPI numbers and finds the matching runbooks, like RB-04 or RB-06. Step 2, Augment: it combines the KPI numbers, the matched runbook text, and the instructions in SKILL.md. Step 3, Generate: the AI model writes a short summary with the cause, next steps, and proof. Unlike a normal AI chatbot that guesses from memory, our RAG only answers using real runbooks—and if data is missing, it stops and asks.">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">How RAG Works in Our App</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Inside <span class="accent">Agentic RAG</span>: Retrieve → Augment → Generate</h2>
+          <span class="time-badge">1:30 – 2:30</span>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="grid-3" style="flex: 1;">
+            <div class="ref-card navy">
+              <div class="ref-card-head navy">
+                <span>1. Retrieve (Find Knowledge)</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li>Reads the incident KPIs (<strong>Before → Now</strong>).</li>
+                  <li>Calls MCP tool <code>triage_incident</code> to match built-in runbooks (<code>RB-02</code>, <code>RB-04</code>, <code>RB-05</code>) and custom rules (<code>RB-06+</code>).</li>
+                  <li><strong>Safety:</strong> If a KPI is missing, it stops and asks for that reading.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card yellow">
+              <div class="ref-card-head yellow">
+                <span>2. Augment (Build Context)</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li>Combines 3 things for the AI:</li>
+                  <li><strong>(a)</strong> Real KPI changes (e.g., <code>Port Up → Down</code>).</li>
+                  <li><strong>(b)</strong> Exact matched runbook rules &amp; checks.</li>
+                  <li><strong>(c)</strong> Local rules from <code>SKILL.md</code> so the AI answers clearly.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card magenta">
+              <div class="ref-card-head magenta">
+                <span>3. Generate (Safe Answer)</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li>AI model (<code>FLAN-T5 Small</code> or <code>Ollama</code>) writes a short summary: probable cause + next steps.</li>
+                  <li><strong>Always cited:</strong> Shows exact runbook proof (like <code>RB-04</code>).</li>
+                  <li><strong>Backup:</strong> Even if AI fails, MCP still shows the runbook proof.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-row">
+            <div class="flow-pill red">Incident + KPIs<span class="flow-sub">Before &amp; Now data</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill teal">AI Agent<span class="flow-sub"><code>agent.js</code></span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill yellow"><span>MCP: <code>triage_incident</code></span><span class="flow-sub">1. Retrieve rules</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill teal"><span>Runbook + <code>SKILL.md</code></span><span class="flow-sub">2. Augment context</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill magenta">LLM Summary<span class="flow-sub">3. Generate + proof</span></div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Normal AI = guesses from memory • Our Agentic RAG = checks real runbooks first</span>
+          <span>Time: 1:30 – 2:30</span>
+          <span>Slide 3 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 4: USE CASES (MATCHES INFOGRAPHIC RIGHT PANEL) -->
+      <section class="slide" data-notes="2:30–3:15 | Here are the 3 main incident scenarios in our demo. First, Optical Fiber Fault INC-1045: Port changed from Up to Down and LOS is active, so it matches RB-04. Second, IP Transport Latency INC-1046: RTT jumped from 8 to 41 ms and utilization jumped from 47% to 93%, matching RB-05. Third, RAN Signal Degradation INC-1043: RSRP dropped from -91 to -111 dBm, matching RB-02. Every case gives 3 outputs: working hypothesis, recommended checks, and runbook citations.">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Use Cases (Incident Scenarios)</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Use Cases &amp; <span class="accent">Investigation Output</span></h2>
+          <span class="time-badge">2:30 – 3:15</span>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="grid-3">
+            <div class="ref-card magenta">
+              <div class="ref-card-head magenta">
+                <span style="display:flex;align-items:center;gap:7px;">
+                  <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 18L10 12L14 16L20 6"/><circle cx="4" cy="18" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/></svg>
+                  Optical Fiber Fault
+                </span>
+                <span class="highlight-tag">INC-1045</span>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li><strong>Evidence:</strong> Port <code>Up → Down</code>, <code>LOS Active</code></li>
+                  <li><strong>Runbook:</strong> <code>RB-04</code> (Optical Link Triage)</li>
+                  <li><strong>Demo Role:</strong> Main live demo case for adding a new rule.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card navy">
+              <div class="ref-card-head navy">
+                <span style="display:flex;align-items:center;gap:7px;">
+                  <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>
+                  IP Transport Latency
+                </span>
+                <span class="highlight-tag">INC-1046</span>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li><strong>Evidence:</strong> RTT <code>8 → 41 ms</code>, Utilization <code>47% → 93%</code></li>
+                  <li><strong>Runbook:</strong> <code>RB-05</code> (Transport Latency)</li>
+                  <li><strong>Demo Role:</strong> Shows number &amp; threshold checks.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card teal">
+              <div class="ref-card-head teal">
+                <span style="display:flex;align-items:center;gap:7px;">
+                  <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="12" cy="8" r="2" fill="currentColor"/><path d="M12 10l-4 11h8l-4-11zM7 5a7 7 0 000 6M17 5a7 7 0 010 6"/></svg>
+                  RAN Signal Degradation
+                </span>
+                <span class="highlight-tag">INC-1043</span>
+              </div>
+              <div class="ref-card-body">
+                <ul class="clean">
+                  <li><strong>Evidence:</strong> RSRP <code>-91 → -111 dBm</code>, Throughput <code>68 → 22 Mbps</code></li>
+                  <li><strong>Runbook:</strong> <code>RB-02</code> (RAN Performance)</li>
+                  <li><strong>Demo Role:</strong> Shows radio KPI &amp; cell health checks.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="ref-card navy" style="flex: 0;">
+            <div class="ref-card-head navy">Investigation Output (Per Case)</div>
+            <div class="ref-card-body" style="flex-direction: row; justify-content: space-around; padding: 10px 14px; font-weight: 700;">
+              <span>✓ Working hypothesis (probable cause)</span>
+              <span>✓ Recommended checks (next actions)</span>
+              <span>✓ Runbook citations (e.g., <code>RB-04</code>, <code>RB-05</code>, <code>RB-02</code>)</span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Network Triage Assistant • Indosat Ooredoo Hutchison</span>
+          <span>Time: 2:30 – 3:15</span>
+          <span>Slide 4 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 5: LIVE DEMO (MATCHES INFOGRAPHIC BEFORE/AFTER) -->
+      <section class="slide" data-notes="3:15–6:00 | Now let's open https://network-operations-copilot.vercel.app/ for the Live Demo on Fiber Link Down (INC-1045). Step 1: Select INC-1045 and click Investigate—we see RB-04. Step 2: Toggle Simulate a missing reading and run again—it refuses to guess. Turn it off. Step 3: Click Add knowledge, add an active LOS rule (RB-06), and investigate again. Now we see BOTH RB-04 and RB-06! Step 4: Briefly show New incident (74 sites) and History (10 cases).">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Live Demo • Fiber Link Down (INC-1045)</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Live Demo: <span class="accent">Before &amp; After Adding Knowledge</span></h2>
+          <a class="demo-link-pill" style="font-size: 12px; padding: 5px 14px;" href="https://network-operations-copilot.vercel.app/" target="_blank" rel="noopener noreferrer">
+            Open Live App ↗
+          </a>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="grid-2">
+            <div class="ref-card magenta">
+              <div class="ref-card-head magenta">
+                <span>Before Adding Knowledge</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M2 6s4-2 10 0c6-2 10 0 10 0v13s-4-2-10 0c-6-2-10 0-10 0V6z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <div style="font-size: 20px; font-weight: 900; color: var(--ioh-navy);">RB-04</div>
+                <p>Built-in optical link triage runbook.</p>
+                <ul class="clean" style="margin-top: 4px;">
+                  <li>Select <strong>INC-1045</strong> and click <strong>Investigate incident</strong>.</li>
+                  <li>Open <code>RB-04</code> to view cause, evidence, and checks.</li>
+                  <li><em>Bonus check:</em> Turn on <strong>Simulate a missing reading</strong> to see the no-guessing guardrail.</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card teal">
+              <div class="ref-card-head teal">
+                <span>After Adding Knowledge</span>
+                <svg class="svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M2 6s4-2 10 0c6-2 10 0 10 0v13s-4-2-10 0c-6-2-10 0-10 0V6z"/><line x1="12" y1="6" x2="12" y2="19"/></svg>
+              </div>
+              <div class="ref-card-body">
+                <div><span class="highlight-tag" style="font-size: 18px; padding: 3px 10px;">RB-04 + RB-06</span></div>
+                <p>Built-in runbook plus the new optical alarm cross-check.</p>
+                <ul class="clean checks" style="margin-top: 4px;">
+                  <li>Click <strong>Add knowledge</strong> and add an active LOS rule (<code>RB-06</code>).</li>
+                  <li>Click <strong>Investigate incident</strong> again—no code deploy needed.</li>
+                  <li>Open <strong>both citations</strong> (<code>RB-04</code> and <code>RB-06</code>)!</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <div class="flow-row">
+            <div class="flow-pill white"><span>Select the incident</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill white"><span>Investigate (<code>RB-04</code>)</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill white"><span>Add an active LOS rule</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill white"><span>Investigate again</span></div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-pill teal"><span>Open both citations</span></div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Demo URL: https://network-operations-copilot.vercel.app/</span>
+          <span>Time: 3:15 – 6:00</span>
+          <span>Slide 5 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 6: TECH STACK, KEY FEATURES & SCOPE (MATCHES INFOGRAPHIC BOTTOM ROW) -->
+      <section class="slide" data-notes="6:00–6:45 | Coming back from the demo, here is our Technology Stack, Key Features, and PoC Scope. The app is deployed on Vercel using JavaScript, Node.js, in-memory MCP, and FLAN-T5 Small (plus an optional local Ollama mode for internal networks). Today we have 5 demo cases, 10 historical cases, 74 selectable sites, and automated integration tests.">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Technology Stack, Features &amp; Scope</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Technology Stack &amp; <span class="accent">Current PoC Scope</span></h2>
+          <span class="time-badge">6:00 – 6:45</span>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="ref-card navy" style="flex: 0;">
+            <div class="ref-card-head navy">Technology Stack (Deployed on Vercel)</div>
+            <div class="ref-card-body" style="padding: 10px 14px;">
+              <div class="grid-5">
+                <div style="text-align: center; padding: 6px; border: 1px solid #e6ecf5; border-radius: 8px;">
+                  <div style="font-weight: 900; color: var(--ioh-navy);">JavaScript</div>
+                  <div style="font-size: 11.5px; color: var(--ioh-muted);">Web UI</div>
+                </div>
+                <div style="text-align: center; padding: 6px; border: 1px solid #e6ecf5; border-radius: 8px;">
+                  <div style="font-weight: 900; color: var(--ioh-navy);">Node.js</div>
+                  <div style="font-size: 11.5px; color: var(--ioh-muted);">Serverless API</div>
+                </div>
+                <div style="text-align: center; padding: 6px; border: 1px solid #e6ecf5; border-radius: 8px;">
+                  <div style="font-weight: 900; color: var(--ioh-navy);">MCP</div>
+                  <div style="font-size: 11.5px; color: var(--ioh-muted);">In-memory Transport</div>
+                </div>
+                <div style="text-align: center; padding: 6px; border: 1px solid #e6ecf5; border-radius: 8px;">
+                  <div style="font-weight: 900; color: var(--ioh-navy);">FLAN-T5 Small</div>
+                  <div style="font-size: 11.5px; color: var(--ioh-muted);">Hosted (+ Ollama option)</div>
+                </div>
+                <div style="text-align: center; padding: 6px; border: 1px solid #e6ecf5; border-radius: 8px;">
+                  <div style="font-weight: 900; color: var(--ioh-navy);">Vercel</div>
+                  <div style="font-size: 11.5px; color: var(--ioh-muted);">Hosting &amp; Functions</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="ref-card navy">
+              <div class="ref-card-head navy">Key Features (Current PoC)</div>
+              <div class="ref-card-body">
+                <ul class="clean checks" style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px;">
+                  <li>Rule-based runbook retrieval with citations</li>
+                  <li>Manual incident input &amp; demo cases</li>
+                  <li>Dynamic custom runbook (add/update)</li>
+                  <li>Incident lifecycle (Open / In Progress / Closed)</li>
+                  <li>Missing telemetry detection (no guessing)</li>
+                  <li>Automated integration tests (<code>npm test</code>)</li>
+                </ul>
+              </div>
+            </div>
+
+            <div class="ref-card yellow">
+              <div class="ref-card-head yellow">Project Scope (Current PoC)</div>
+              <div class="ref-card-body">
+                <ul class="clean checks">
+                  <li><strong>5 demo cases</strong> ready to test</li>
+                  <li><strong>10 simulated historical cases</strong> with completed steps</li>
+                  <li><strong>74 selectable network sites</strong></li>
+                  <li><strong>Privacy-by-design:</strong> Site names &amp; custom rules stay in your browser</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Network Triage Assistant • Indosat Ooredoo Hutchison</span>
+          <span>Time: 6:00 – 6:45</span>
+          <span>Slide 6 / 7</span>
+        </footer>
+      </section>
+
+      <!-- SLIDE 7: ROADMAP & Q&A (MATCHES INFOGRAPHIC ROADMAP 3-7) -->
+      <section class="slide" data-notes="6:45–8:00 | Finally, here is our Proposed Development Roadmap. Steps 1 and 2 are already working in this PoC. Next: Step 3, upload real SOPs and PDF technical documents; Step 4, integrate real-time alarms and KPIs; Step 5, Root Cause Analysis and correlation; Step 6, automated escalation and ticketing; Step 7, a Network Operations Intelligence Dashboard. Thank you everyone—happy to answer your questions!">
+        <header class="slide-header">
+          <div class="brand-left">
+            <span class="cemana-pill">Group Cemana</span>
+            <span class="cemana-sub">Proposed Development Roadmap</span>
+          </div>
+          <img src="assets/indosat-logo.png" alt="Indosat Ooredoo Hutchison" class="ioh-logo-img" />
+        </header>
+
+        <div class="slide-title-row">
+          <h2 class="slide-title">Proposed Development Roadmap: <span class="accent">PoC → Production</span></h2>
+          <span class="time-badge">6:45 – 8:00</span>
+        </div>
+
+        <div class="slide-body" style="justify-content: space-between;">
+          <div class="flow-row" style="margin-top: 8px;">
+            <div class="roadmap-card navy">
+              <div style="font-weight: 900; font-size: 13.5px;">1–2: Current PoC ✓</div>
+              <div style="font-size: 11px; color: #cbd5e1;">MCP triage + custom rules</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="roadmap-card magenta">
+              <span class="num-badge magenta">3</span>
+              <svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#e6007e" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <div style="font-weight: 800; font-size: 13px;">Upload SOPs &amp; Technical Docs (PDF)</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="roadmap-card teal">
+              <span class="num-badge teal">4</span>
+              <svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#00a896" stroke-width="2"><circle cx="12" cy="8" r="2" fill="#00a896"/><path d="M12 10l-3 10h6l-3-10zM7 5a7 7 0 000 6M17 5a7 7 0 010 6"/></svg>
+              <div style="font-weight: 800; font-size: 13px;">Integrate Real-Time Alarms &amp; KPIs</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="roadmap-card yellow">
+              <span class="num-badge yellow">5</span>
+              <svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#b48900" stroke-width="2"><circle cx="11" cy="11" r="6"/><line x1="20" y1="20" x2="15.5" y2="15.5"/></svg>
+              <div style="font-weight: 800; font-size: 13px;">Root Cause Analysis &amp; Correlation</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="roadmap-card teal">
+              <span class="num-badge teal">6</span>
+              <svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#00a896" stroke-width="2"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h10M7 14h6"/></svg>
+              <div style="font-weight: 800; font-size: 13px;">Automated Escalation &amp; Ticketing</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="roadmap-card magenta">
+              <span class="num-badge magenta">7</span>
+              <svg class="svg-icon-lg" viewBox="0 0 24 24" fill="none" stroke="#e6007e" stroke-width="2"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M8 21h8M12 17v4M7 13v-3M12 13V8M17 13v-5"/></svg>
+              <div style="font-weight: 800; font-size: 13px;">Network Operations Intelligence Dashboard</div>
+            </div>
+          </div>
+
+          <div class="hero-box" style="flex-direction: row; align-items: center; justify-content: space-between; padding: 20px 26px;">
+            <div>
+              <h3 style="font-size: 22px; font-weight: 900; color: var(--ioh-navy); margin-bottom: 4px;">Thank You — Questions &amp; Discussion</h3>
+              <p style="font-size: 14px; color: var(--ioh-muted);">Group Cemana • Indosat Ooredoo Hutchison AI Training</p>
+            </div>
+            <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+              <a class="demo-link-pill" style="font-size: 12.5px; padding: 7px 15px;" href="https://network-operations-copilot.vercel.app/" target="_blank" rel="noopener noreferrer">
+                Try Live Demo: network-operations-copilot.vercel.app ↗
+              </a>
+              <span style="font-size: 12px; font-weight: 700; color: var(--ioh-navy);">
+                Next Step: Pilot Step 3 with real Indosat PDF SOPs
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <footer class="slide-footer">
+          <span>Network Triage Assistant • Indosat Ooredoo Hutchison</span>
+          <span>Time: 6:45 – 8:00</span>
+          <span>Slide 7 / 7</span>
+        </footer>
+      </section>
+
+    </div>
+
+    <!-- Presenter Controls -->
+    <div class="controls">
+      <div class="ctrl-group">
+        <button id="prevBtn" type="button">← Prev</button>
+        <button id="nextBtn" type="button" class="primary">Next →</button>
+        <div class="dots" id="dots"></div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="timer-display" id="timerDisplay">08:00</span>
+        <button id="timerToggleBtn" type="button" class="yellow">Start 8m Timer</button>
+        <button id="timerResetBtn" type="button">Reset</button>
+        <button id="notesBtn" type="button">Notes (N)</button>
+        <button id="printBtn" type="button">Export PDF</button>
+      </div>
+    </div>
+
+    <div class="notes-panel" id="notesPanel">
+      <strong>Speaker Notes:</strong> <span id="notesText"></span>
+    </div>
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const dotsEl = document.getElementById('dots');
+    const notesPanel = document.getElementById('notesPanel');
+    const notesText = document.getElementById('notesText');
+    const timerDisplay = document.getElementById('timerDisplay');
+    const timerToggleBtn = document.getElementById('timerToggleBtn');
+
+    let current = 0;
+    let totalSeconds = 8 * 60;
+    let timerId = null;
+
+    slides.forEach((_, idx) => {
+      const dot = document.createElement('button');
+      dot.className = 'dot' + (idx === 0 ? ' active' : '');
+      dot.setAttribute('aria-label', `Go to slide ${idx + 1}`);
+      dot.addEventListener('click', () => goTo(idx));
+      dotsEl.appendChild(dot);
+    });
+
+    function goTo(index) {
+      current = (index + slides.length) % slides.length;
+      slides.forEach((s, i) => s.classList.toggle('active', i === current));
+      Array.from(dotsEl.children).forEach((d, i) => d.classList.toggle('active', i === current));
+      notesText.textContent = slides[current].dataset.notes || '';
+    }
+
+    function formatTime(sec) {
+      const m = Math.floor(Math.abs(sec) / 60);
+      const s = Math.abs(sec) % 60;
+      return `${sec < 0 ? '-' : ''}${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    timerToggleBtn.addEventListener('click', () => {
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+        timerToggleBtn.textContent = 'Resume Timer';
+      } else {
+        timerToggleBtn.textContent = 'Pause Timer';
+        timerId = setInterval(() => {
+          totalSeconds -= 1;
+          timerDisplay.textContent = formatTime(totalSeconds);
+          timerDisplay.style.color = totalSeconds <= 60 ? '#ff6b9d' : '#ffd100';
+        }, 1000);
+      }
+    });
+
+    document.getElementById('timerResetBtn').addEventListener('click', () => {
+      clearInterval(timerId);
+      timerId = null;
+      totalSeconds = 8 * 60;
+      timerDisplay.textContent = formatTime(totalSeconds);
+      timerDisplay.style.color = '#ffd100';
+      timerToggleBtn.textContent = 'Start 8m Timer';
+    });
+
+    document.getElementById('prevBtn').addEventListener('click', () => goTo(current - 1));
+    document.getElementById('nextBtn').addEventListener('click', () => goTo(current + 1));
+    document.getElementById('notesBtn').addEventListener('click', () => notesPanel.classList.toggle('open'));
+    document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        goTo(current + 1);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goTo(current - 1);
+      } else if (e.key.toLowerCase() === 'n') {
+        notesPanel.classList.toggle('open');
+      }
+    });
+
+    goTo(0);
+  </script>
+</body>
+</html>

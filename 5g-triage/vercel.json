@@ -9,6 +9,10 @@
       "includeFiles": "{skills/5g-incident-triage/SKILL.md,model-cache/**}",
       "excludeFiles": "node_modules/onnxruntime-node/bin/napi-v3/{darwin/**,win32/**,linux/arm64/**,linux/x64/libonnxruntime_providers_*}",
       "maxDuration": 40
+    },
+    "api/chat.js": {
+      "includeFiles": "skills/5g-incident-triage/SKILL.md",
+      "maxDuration": 30
     }
   }
 }

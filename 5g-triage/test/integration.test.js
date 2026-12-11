@@ -90,6 +90,14 @@ function postInvestigation(input) {
   });
 }
 
+function postChat(input) {
+  return fetch(`${appUrl}/api/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(input),
+  });
+}
+
 test('MCP advertises triage_incident and returns structured runbooks and missing evidence', async () => {
   const client = new Client({ name: 'integration-test', version: '1.0.0' });
   const transport = new StdioClientTransport({
@@ -290,4 +298,26 @@ test('browser runbook knowledge matches telemetry and is cited through MCP and t
   for (const knowledge of [[{ ...runbook, id: 'RB-04' }], [runbook, runbook], [{ ...runbook, operator: 'state' }]]) {
     assert.equal((await postInvestigation({ ...input, knowledge })).status, 400);
   }
+});
+
+test('triage chat endpoint answers follow-up questions grounded in MCP runbooks', async () => {
+  const res = await postChat({ incidentId: 'INC-1045', question: 'What checks should I perform next?' });
+  assert.equal(res.status, 200);
+  const data = await res.json();
+  assert.equal(data.status, 'supported');
+  assert.ok(data.citationIds.includes('RB-04'));
+  assert.match(data.reply, /RB-04|optical/i);
+
+  const missingRes = await postChat({
+    incidentId: 'INC-1045',
+    simulateMissing: true,
+    question: 'What is the probable cause?',
+  });
+  assert.equal(missingRes.status, 200);
+  const missingData = await missingRes.json();
+  assert.equal(missingData.status, 'incomplete');
+  assert.match(missingData.reply, /missing/i);
+
+  const badRes = await postChat({ incidentId: 'INC-1045', question: '   ' });
+  assert.equal(badRes.status, 400);
 });

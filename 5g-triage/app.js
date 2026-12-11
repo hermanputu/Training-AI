@@ -1,4 +1,4 @@
-import { incidents, metrics } from './cases.js';
+import { incidents, metrics, runbooks } from './cases.js';
 import { firstCustomRunbook, maxCustomRunbooks, numericRules } from './runbook-rules.js';
 import { formatReading } from './triage.js';
 import { historicalIncidents, profiles, siteLabel, sites } from './sites.js';
@@ -24,6 +24,8 @@ const deletedIds = readDeletedIds();
 let selected;
 let lastDeleted;
 let pendingInvestigation;
+let pendingChat;
+let chatHistory = [];
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -161,6 +163,7 @@ function selectIncident(incident) {
   byId('empty-queue').hidden = Boolean(incident);
   simulateMissing.checked = false;
   resetAssessment();
+  resetChat(incident);
   if (!incident) return;
 
   byId('missing-label').textContent = `Simulate a missing ${incident.missingLabel} reading`;
@@ -596,3 +599,128 @@ byId('restore-incidents')?.addEventListener('click', () => {
   (incidentButtons.get(selected?.id)?.button ?? next?.button)?.focus();
 });
 renderRestoreButton();
+
+function findRunbookById(id) {
+  return [...runbooks, ...readKnowledge()].find(book => book.id === id);
+}
+
+function appendChatMessage(role, text, citationIds = []) {
+  const container = byId('chat-messages');
+  if (!container) return;
+  const bubble = element('div', '', `chat-msg ${role}`);
+  bubble.append(element('span', role === 'user' ? 'Engineer' : 'Triage Assistant', 'chat-msg-role'));
+  bubble.append(element('div', text));
+  if (citationIds.length) {
+    const cites = element('div', '', 'chat-citations');
+    for (const id of citationIds) {
+      const book = findRunbookById(id);
+      if (book) cites.append(citationButton(book));
+    }
+    if (cites.childElementCount) bubble.append(cites);
+  }
+  container.append(bubble);
+  container.scrollTop = container.scrollHeight;
+}
+
+function resetChat(incident) {
+  pendingChat?.abort();
+  pendingChat = undefined;
+  chatHistory = [];
+  const container = byId('chat-messages');
+  const sendBtn = byId('chat-send');
+  const statusEl = byId('chat-status');
+  if (sendBtn) sendBtn.disabled = false;
+  if (statusEl) statusEl.textContent = 'Runbook-grounded';
+  if (!container) return;
+  container.replaceChildren();
+  if (incident) {
+    appendChatMessage('assistant', `Ask me about ${incident.id} (${incident.title}). I answer using the MCP runbooks and current KPI readings.`);
+  }
+}
+
+async function askChat(question) {
+  const trimmed = question.trim();
+  if (!trimmed || !selected) return;
+  const inputEl = byId('chat-input');
+  const sendBtn = byId('chat-send');
+  const statusEl = byId('chat-status');
+  pendingChat?.abort();
+  const controller = new AbortController();
+  pendingChat = controller;
+
+  appendChatMessage('user', trimmed);
+  if (inputEl) inputEl.value = '';
+  if (sendBtn) sendBtn.disabled = true;
+  if (statusEl) statusEl.textContent = 'Thinking…';
+
+  try {
+    const payload = selected.custom
+      ? { current: readings(), baseline: selected.baseline }
+      : { incidentId: selected.id, simulateMissing: simulateMissing.checked };
+    const knowledge = readKnowledge();
+    if (knowledge.length) payload.knowledge = knowledge;
+    payload.question = trimmed;
+    if (chatHistory.length) payload.history = chatHistory.slice(-12);
+
+    const response = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Chat request failed');
+    if (pendingChat !== controller) return;
+
+    chatHistory.push({ role: 'user', content: trimmed }, { role: 'assistant', content: data.reply });
+    appendChatMessage('assistant', data.reply, data.citationIds ?? []);
+    if (statusEl) {
+      statusEl.textContent = data.trace?.model ? `LLM · ${data.trace.model}` : 'MCP · Runbook reply';
+    }
+  } catch (error) {
+    if (error.name === 'AbortError' || pendingChat !== controller) return;
+    appendChatMessage('assistant', 'Unable to reach the triage chat endpoint. Make sure the server is running and retry.');
+    if (statusEl) statusEl.textContent = 'Chat error';
+  } finally {
+    if (pendingChat === controller) {
+      pendingChat = undefined;
+      if (sendBtn) sendBtn.disabled = false;
+    }
+  }
+}
+
+byId('chat-form')?.addEventListener('submit', event => {
+  event.preventDefault();
+  askChat(byId('chat-input')?.value ?? '');
+});
+
+byId('chat-suggestions')?.addEventListener('click', event => {
+  const chip = event.target.closest('.chat-chip');
+  if (chip?.dataset.question) askChat(chip.dataset.question);
+});
+
+function setChatOpen(open) {
+  const panel = byId('chat-panel');
+  const fab = byId('chat-fab');
+  if (!panel || !fab) return;
+  panel.hidden = !open;
+  fab.setAttribute('aria-expanded', String(open));
+  if (open) byId('chat-input')?.focus();
+}
+
+byId('chat-fab')?.addEventListener('click', () => {
+  const panel = byId('chat-panel');
+  if (panel) setChatOpen(panel.hidden);
+});
+
+byId('chat-close')?.addEventListener('click', () => {
+  setChatOpen(false);
+  byId('chat-fab')?.focus();
+});
+
+byId('chat-panel')?.addEventListener('keydown', event => {
+  if (event.key === 'Escape') {
+    setChatOpen(false);
+    byId('chat-fab')?.focus();
+  }
+});

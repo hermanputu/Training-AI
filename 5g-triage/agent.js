@@ -131,3 +131,123 @@ export async function investigateIncident(current, baseline, knowledge) {
     return { ...result, synthesis: null, trace };
   }
 }
+
+function deterministicChatReply(result, current, baseline, question) {
+  const citationIds = result.candidates.map(({ runbook }) => runbook.id);
+  if (result.status === 'unmatched') {
+    return {
+      reply: 'No training runbook matched the current telemetry. Check the KPI readings or use "Add knowledge" to define a matching rule.',
+      citationIds: [],
+    };
+  }
+  if (result.status === 'incomplete') {
+    const missing = [...new Set(result.candidates.flatMap(({ missing: keys }) => keys.map(k => metrics[k].label)))];
+    return {
+      reply: `I cannot confirm a root cause yet because required telemetry is missing: ${missing.join(', ')}. Please provide those readings first (${citationIds.join(', ')}).`,
+      citationIds,
+    };
+  }
+
+  const q = question.toLowerCase();
+  const asksSteps = /\b(step|check|how|fix|do|action|next|verify|troubleshoot)\b/.test(q);
+  const asksCause = /\b(why|cause|hypothesis|reason|what happened|problem)\b/.test(q);
+
+  const parts = result.candidates.map(({ runbook }) => {
+    const kpis = runbook.checks.map(({ metric }) =>
+      describeReadingChange(metric, current[metric], baseline[metric])).join('; ');
+    if (asksSteps && !asksCause) {
+      const steps = runbook.actions.map((a, i) => `${i + 1}. ${a}`).join(' ');
+      return `[${runbook.id} · ${runbook.title}] Recommended checks: ${steps}`;
+    }
+    if (asksCause && !asksSteps) {
+      return `[${runbook.id} · ${runbook.title}] Probable cause: ${runbook.hypothesis} (Observed: ${kpis}). ${runbook.passage}`;
+    }
+    const topChecks = runbook.actions.slice(0, 3).map((a, i) => `${i + 1}. ${a}`).join(' ');
+    return `[${runbook.id} · ${runbook.title}] ${runbook.hypothesis} (Observed: ${kpis}). Next checks: ${topChecks}`;
+  });
+
+  return { reply: parts.join('\n\n'), citationIds };
+}
+
+export async function chatWithTriage(current, baseline, knowledge, question, history = []) {
+  const result = await retrieveTriage(current, baseline, knowledge);
+  const trace = { tool: 'triage_incident', transport: hosted ? 'in-memory' : 'stdio', model: null, fallback: false };
+
+  const canCallChatModel = !hosted || Boolean(process.env.LLM_BASE_URL || process.env.AI_GATEWAY_MODEL);
+  if (canCallChatModel && result.candidates.length) {
+    try {
+      const skill = await readFile(skillFile, 'utf8');
+      const useGateway = hosted && !process.env.LLM_BASE_URL;
+      const modelId = useGateway
+        ? process.env.AI_GATEWAY_MODEL
+        : process.env.LLM_MODEL || 'qwen2.5:1.5b';
+      const model = useGateway ? modelId : createOpenAICompatible({
+        name: 'triage-model',
+        baseURL: process.env.LLM_BASE_URL || 'http://127.0.0.1:11434/v1',
+        apiKey: process.env.LLM_API_KEY || undefined,
+      }).chatModel(modelId);
+
+      const sources = result.candidates.map(({ runbook, missing }) => ({
+        id: runbook.id,
+        title: runbook.title,
+        section: runbook.section,
+        ...(missing.length ? {
+          missingKpis: missing.map(key => metrics[key].label),
+        } : {
+          workingHypothesis: runbook.hypothesis,
+          passage: runbook.passage,
+          actions: runbook.actions,
+          observedKpis: runbook.checks.map(({ metric }) =>
+            describeReadingChange(metric, current[metric], baseline[metric])),
+        }),
+      }));
+
+      const prompt = JSON.stringify({
+        status: result.status,
+        sources,
+        history: history.slice(-6),
+        question,
+      });
+
+      const { text } = await generateText({
+        model,
+        system: `${skill}\n\nYou are answering an engineer's follow-up question in a triage chat. Answer concisely in plain text using ONLY the retrieved MCP runbooks and observed KPIs. Always cite the matching runbook IDs (e.g., RB-04). If telemetry is missing, do not guess—state what is missing.`,
+        prompt,
+        maxOutputTokens: 350,
+        temperature: 0.2,
+        maxRetries: 0,
+        abortSignal: AbortSignal.timeout(20000),
+      });
+
+      let reply = text.trim();
+      if (reply.startsWith('{')) {
+        try {
+          const parsed = JSON.parse(reply);
+          if (typeof parsed?.summary === 'string' && parsed.summary.trim()) reply = parsed.summary.trim();
+        } catch {
+          // Keep plain text reply when model output is not JSON.
+        }
+      }
+      if (!reply) throw new Error('Empty chat response');
+      const knownIds = new Set(result.candidates.map(({ runbook }) => runbook.id));
+      const cited = (reply.match(/\bRB-\d+\b/gi) ?? [])
+        .map(id => id.toUpperCase())
+        .filter(id => knownIds.has(id));
+      trace.model = modelId;
+      return {
+        reply,
+        citationIds: cited.length ? [...new Set(cited)] : [...knownIds],
+        status: result.status,
+        trace,
+      };
+    } catch (error) {
+      console.warn('LLM chat unavailable, using runbook fallback:', error.name);
+      trace.fallback = true;
+    }
+  } else {
+    trace.fallback = true;
+  }
+
+  const fallback = deterministicChatReply(result, current, baseline, question);
+  return { ...fallback, status: result.status, trace };
+}

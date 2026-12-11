@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import handleChat from './api/chat.js';
 import handleInvestigation, { sendJson } from './api/investigate.js';
 import { assets } from './static-assets.js';
 
@@ -7,6 +8,9 @@ const server = createServer(async (request, response) => {
   const pathname = request.url?.split('?')[0];
   if (pathname === '/api/investigate') {
     return handleInvestigation(request, response);
+  }
+  if (pathname === '/api/chat') {
+    return handleChat(request, response);
   }
 
   const asset = assets.get(pathname);

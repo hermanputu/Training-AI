@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#1a1020">
   <title>Network Triage</title>
   <link rel="stylesheet" href="./styles.css">
-  <script type="module" src="./app.js?v=queue-recovery-1"></script>
+  <script type="module" src="./app.js?v=chatbot-2"></script>
 </head>
 <body>
   <header class="topbar">
@@ -180,5 +180,27 @@
     <div id="source-details"></div>
     <footer id="source-type">Synthetic training runbook</footer>
   </dialog>
+  <button type="button" id="chat-fab" class="primary chat-fab" aria-controls="chat-panel" aria-expanded="false">
+    <span aria-hidden="true">💬</span> Triage Chat
+  </button>
+  <section class="panel chat-panel chat-popout" id="chat-panel" aria-labelledby="chat-heading" hidden>
+    <div class="assessment-heading">
+      <h2 id="chat-heading">Triage assistant chat</h2>
+      <div class="chat-header-actions">
+        <span id="chat-status" class="status">Runbook-grounded</span>
+        <button type="button" class="secondary chat-close" id="chat-close" aria-label="Close triage chat">×</button>
+      </div>
+    </div>
+    <div class="chat-suggestions" id="chat-suggestions">
+      <button type="button" class="secondary chat-chip" data-question="What is the probable cause?">Probable cause?</button>
+      <button type="button" class="secondary chat-chip" data-question="What checks should I perform next?">Next checks?</button>
+      <button type="button" class="secondary chat-chip" data-question="Which runbook rules matched the KPI readings?">Matched rules?</button>
+    </div>
+    <div id="chat-messages" class="chat-messages" aria-live="polite"></div>
+    <form id="chat-form" class="chat-form">
+      <input id="chat-input" type="text" maxlength="600" placeholder="Ask a follow-up question about this incident…" aria-label="Ask a follow-up question" required>
+      <button type="submit" id="chat-send" class="primary">Ask</button>
+    </form>
+  </section>
 </body>
 </html>
