@@ -209,8 +209,25 @@ function openSource(runbook) {
   byId('source-passage').textContent = runbook.passage;
   const actions = byId('source-actions');
   if (actions) {
-    actions.replaceChildren(...(runbook.custom ? runbook.actions.map(action => element('li', action)) : []));
+    actions.replaceChildren(...runbook.actions.map(action => element('li', action)));
     actions.hidden = !actions.childElementCount;
+  }
+  const heading = byId('source-checks-heading');
+  if (heading) heading.hidden = !runbook.actions.length;
+  const details = byId('source-details');
+  if (details) {
+    details.replaceChildren();
+    for (const [title, body] of [['Verify recovery', runbook.verification], ['Escalation handoff', runbook.escalation]]) {
+      if (body) details.append(element('h3', title), element('p', body));
+    }
+    if (runbook.reference) {
+      const link = element('a', runbook.reference.title);
+      link.href = runbook.reference.url;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      details.append(element('h3', 'Technical reference'), link,
+        element('p', 'CEMANA defines the matching rules for this training scenario.'));
+    }
   }
   const sourceType = byId('source-type');
   if (sourceType) sourceType.textContent = runbook.custom ? 'Browser-added runbook' : 'Synthetic training runbook';

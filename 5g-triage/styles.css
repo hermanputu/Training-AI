@@ -143,3 +143,8 @@ dialog footer, #source-section { color: var(--muted); font-size: .85rem; }
 #knowledge-dialog label[hidden] { display: none; }
 #saved-knowledge { margin-top: 20px; }
 #knowledge-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+#source-dialog { width: min(710px, calc(100% - 32px)); max-height: 85vh; overflow-y: auto; }
+#source-dialog h3 { margin: 16px 0 6px; }
+#source-actions { padding-left: 22px; }
+#source-actions li, #source-details p { margin: 6px 0; line-height: 1.5; }
+#source-details a { color: var(--accent); }

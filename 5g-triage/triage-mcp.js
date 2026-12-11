@@ -21,6 +21,10 @@ export function createTriageServer() {
           section: runbook.section,
           hypothesis: runbook.hypothesis,
           passage: runbook.passage,
+          ...(runbook.reference ? { reference: runbook.reference } : {}),
+          ...(runbook.verification && !missing.length ? {
+            verification: runbook.verification, escalation: runbook.escalation,
+          } : {}),
           actions: missing.length ? [] : runbook.actions,
           checks: runbook.checks.map(({ metric }) => ({ metric })),
         },
